@@ -1,0 +1,9 @@
+{
+  "name": "Happy Sip POS",
+  "short_name": "Happy Sip",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fff6ea",
+  "theme_color": "#e23d2a",
+  "orientation": "portrait"
+}
