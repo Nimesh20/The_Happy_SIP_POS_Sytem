@@ -2,11 +2,11 @@
   color-scheme: light;
   --ink: #19120c;
   --muted: #6b5344;
-  --paper: #fff4e6;
-  --card: #fffdf9;
-  --line: #ead7c3;
-  --sip: #e23d2a;
-  --sip-dark: #b42314;
+  --paper: #f6ecdc;
+  --card: #fffaf2;
+  --line: #e4d3bf;
+  --sip: #a65a32;
+  --sip-dark: #8a4624;
   --cash: #0f7a45;
   --cash-dark: #0a5c34;
   --upi: #2a1b8f;
@@ -86,10 +86,18 @@ img {
 
 .brand {
   display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.brand > div {
+  display: flex;
   flex-direction: column;
   justify-content: center;
   min-width: 0;
-  flex: 1;
 }
 
 .brand b {
@@ -704,6 +712,16 @@ img {
   animation: slide-in 0.18s ease-out;
 }
 
+@media (max-width: 719px) {
+  .overlay {
+    justify-content: stretch;
+  }
+
+  .drawer {
+    width: 100%;
+  }
+}
+
 @keyframes slide-in {
   from {
     transform: translateX(16px);
@@ -942,23 +960,22 @@ button:active {
   animation: splash-in 0.9s ease;
 }
 
-.splash-mark {
-  width: 88px;
-  height: 88px;
-  border-radius: 28px;
-  background: var(--sip);
-  display: grid;
-  place-items: center;
-  font-weight: 900;
-  font-size: 28px;
-  margin-bottom: 16px;
-  animation: pop 0.8s ease;
+.brand-logo {
+  display: block;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #f6ecdc;
 }
 
-.splash-mark.small {
-  width: 64px;
-  height: 64px;
-  font-size: 20px;
+.dash-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.splash-logo {
+  animation: pop 0.8s ease;
+  margin-bottom: 12px;
 }
 
 .splash h1,
@@ -1033,6 +1050,8 @@ button:active {
 
   .brand.side {
     padding: 8px 8px 16px;
+    flex-direction: column;
+    align-items: flex-start;
   }
 
   .nav-item {

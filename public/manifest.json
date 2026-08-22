@@ -3,7 +3,14 @@
   "short_name": "Happy Sip",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#fff6ea",
-  "theme_color": "#e23d2a",
+  "background_color": "#f6ecdc",
+  "theme_color": "#a65a32",
+  "icons": [
+    {
+      "src": "/happy-sip-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
   "orientation": "portrait"
 }

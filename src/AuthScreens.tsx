@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BrandLogo } from "./BrandLogo";
 import { checkPin } from "./pos";
 import { usePosState } from "./store";
 import { markSplashSeen, writeRole } from "./session";
@@ -9,15 +10,14 @@ export function Splash({ onDone }: { onDone: () => void }) {
     const id = window.setTimeout(() => {
       markSplashSeen();
       onDone();
-    }, 1100);
+    }, 1200);
     return () => window.clearTimeout(id);
-    // Splash should play once even if the parent re-renders.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
     <div className="splash">
-      <div className="splash-mark">HS</div>
+      <BrandLogo size={168} className="splash-logo" />
       <h1>HAPPY SIP</h1>
       <p>Fresh. Fast. Happy.</p>
     </div>
@@ -54,9 +54,9 @@ export function LoginScreen({ onLogin }: { onLogin: (role: Role) => void }) {
 
   return (
     <main className="screen panel login">
-      <div className="splash-mark small">HS</div>
+      <BrandLogo size={132} />
       <h1>Happy Sip</h1>
-      <p className="muted">Choose how you are using the counter today.</p>
+      <p className="muted">Café &amp; good vibes · counter POS</p>
       <button className="primary" type="button" onClick={() => enter("staff")}>
         Staff — POS
       </button>

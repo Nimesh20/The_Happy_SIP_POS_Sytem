@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BrandLogo } from "./BrandLogo";
 import { buildEod, closeDay } from "./pos";
 import { displayDate, displayDateShort, rupees, todayKey } from "./format";
 import { setPosState, usePosState } from "./store";
@@ -27,6 +28,7 @@ export function DashboardScreen({
   return (
     <main className="screen panel dashboard">
       <header className="dash-head">
+        <BrandLogo size={64} />
         <div>
           <small>Happy Sip · Dashboard</small>
           <h1>Today — {displayDateShort(todayKey())}</h1>
@@ -71,7 +73,7 @@ export function DashboardScreen({
         <article className="kpi net">
           <span>Daily net</span>
           <b>{rupees(eod.dailyNet)}</b>
-          <em>Sales − expenses (not accounting profit)</em>
+          <em>Net sales after expenses — not accounting profit</em>
         </article>
       </section>
 
@@ -170,6 +172,7 @@ export function DashboardScreen({
       </section>
 
       <section className="card" id="full-report">
+        <BrandLogo size={72} />
         <small>Happy Sip</small>
         <h2>Daily report</h2>
         <p className="muted">{displayDate(eod.dateKey)}</p>
@@ -178,8 +181,26 @@ export function DashboardScreen({
         <div className="list-row"><span>Sales</span><span>{rupees(eod.totalSales)}</span></div>
         <div className="list-row"><span>Cash</span><span>{rupees(eod.cashSales)}</span></div>
         <div className="list-row"><span>UPI</span><span>{rupees(eod.upiSales)}</span></div>
+        <strong>Expenses</strong>
+        {eod.expenses.map((row) => (
+          <div className="list-row" key={`eod-${row.id}`}>
+            <span>{row.name}</span>
+            <span>{rupees(row.amount)}</span>
+          </div>
+        ))}
         <div className="list-row"><span>Total expenses</span><span>{rupees(eod.totalExpenses)}</span></div>
         <div className="list-row"><span>Daily net</span><span>{rupees(eod.dailyNet)}</span></div>
+        {eod.topProducts.length > 0 ? (
+          <>
+            <strong>Top products</strong>
+            {eod.topProducts.map((row) => (
+              <div className="list-row" key={row.name}>
+                <span>{row.name}</span>
+                <span>{row.qty}</span>
+              </div>
+            ))}
+          </>
+        ) : null}
         {eod.stockRemaining.length > 0 ? (
           <>
             <strong>Stock remaining</strong>

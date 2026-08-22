@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="Happy Sip">
+  <circle cx="200" cy="200" r="188" fill="#f6ecdc"/>
+  <circle cx="200" cy="200" r="182" fill="none" stroke="#2a2118" stroke-width="3.2" stroke-linejoin="round"/>
+  <g transform="translate(58,118)">
+    <path d="M38 92c-8 18-6 38 8 46 22 12 58 8 70-10 8-12 8-28 2-44L96 22H52l-14 70z" fill="#f08a3a"/>
+    <path d="M52 22h44l18 92c-14 18-48 24-68 12-12-8-14-26-8-44z" fill="#f4a24e"/>
+    <path d="M50 18c0-8 8-16 22-16h18c12 0 20 6 22 16" fill="none" stroke="#2a2118" stroke-width="4" stroke-linecap="round"/>
+    <path d="M48 20h52v12H50z" fill="#fff7ee" stroke="#2a2118" stroke-width="3"/>
+    <path d="M108 8c22-10 34 8 28 28" fill="none" stroke="#2a2118" stroke-width="5" stroke-linecap="round"/>
+    <ellipse cx="86" cy="8" rx="16" ry="7" fill="#f08a3a" stroke="#2a2118" stroke-width="3"/>
+    <path d="M38 128c8 10 28 12 40 4" fill="#6aa15a"/>
+    <path d="M28 126c6 12 20 16 30 6" fill="#7bb56a"/>
+  </g>
+  <text x="200" y="132" text-anchor="middle" font-size="28" fill="#a65a32" font-family="Nirmala UI, Mangal, Noto Sans Devanagari, Segoe UI, sans-serif" font-weight="700">&</text>
+  <text x="200" y="188" text-anchor="middle" font-size="42" fill="#241c16" font-family="Nirmala UI, Mangal, Noto Sans Devanagari, Segoe UI, sans-serif" font-weight="800">9H*M*@</text>
+  <text x="200" y="236" text-anchor="middle" font-size="36" fill="#a65a32" font-family="Nirmala UI, Mangal, Noto Sans Devanagari, Segoe UI, sans-serif" font-weight="800">8?*</text>
+  <path d="M286 150c8-10 22-8 24 4 2 10-6 16-12 22-6-6-14-12-12-26z" fill="#f3c7a8"/>
+  <path d="M318 168c8-10 22-8 24 4 2 10-6 16-12 22-6-6-14-12-12-26z" fill="#8a4e32"/>
+  <text x="200" y="292" text-anchor="middle" font-size="13" letter-spacing="3" fill="#241c16" font-family="Trebuchet MS, Segoe UI, sans-serif" font-weight="700">CAFÉ &amp; GOOD VIBES</text>
+  <g transform="translate(176,312)">
+    <path d="M12 18c8-12 24-8 24 6 0 12-12 20-24 28C0 44-12 36-12 24c0-14 16-18 24-6z" fill="#e7b496"/>
+    <path d="M-10 22c-10 4-16 16-8 24 10-6 16-16 8-24z" fill="#6aa15a"/>
+    <path d="M34 22c10 4 16 16 8 24-10-6-16-16-8-24z" fill="#6aa15a"/>
+  </g>
+</svg>

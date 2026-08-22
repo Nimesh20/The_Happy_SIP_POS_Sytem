@@ -111,7 +111,10 @@ export function PosScreen({
                 <button
                   className="product-main"
                   disabled={!sellable}
-                  onClick={() => setPosState(addProductToCart(state, product.id))}
+                  onClick={() => {
+                    setPosState(addProductToCart(state, product.id));
+                    onFlash("✓ Added");
+                  }}
                   type="button"
                 >
                   {product.imageUrl ? (

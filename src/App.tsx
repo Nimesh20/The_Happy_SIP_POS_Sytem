@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { BrandLogo } from "./BrandLogo";
 import { DashboardScreen } from "./DashboardScreen";
 import { ExpenseScreen } from "./ExpenseScreen";
 import { LoginScreen, Splash } from "./AuthScreens";
@@ -13,15 +14,25 @@ import { canOpenScreen, readRole, splashAlreadySeen, writeRole } from "./session
 import { setPosState, usePosState } from "./store";
 import type { PaymentMethod, Role, Screen } from "./types";
 
-const NAV: Array<{ id: Screen; label: string; icon: string; adminOnly?: boolean }> = [
-  { id: "pos", label: "POS", icon: "🛒" },
-  { id: "stock", label: "Stock", icon: "📦" },
-  { id: "orders", label: "Orders", icon: "📋" },
-  { id: "dashboard", label: "Today", icon: "📊" },
-  { id: "expenses", label: "Expenses", icon: "💰", adminOnly: true },
-  { id: "menu", label: "Menu", icon: "🍔", adminOnly: true },
-  { id: "settings", label: "Settings", icon: "⚙️", adminOnly: true },
-];
+function navItems(role: Role): Array<{ id: Screen; label: string; icon: string }> {
+  if (role === "staff") {
+    return [
+      { id: "pos", label: "POS", icon: "🛒" },
+      { id: "stock", label: "Stock", icon: "📦" },
+      { id: "orders", label: "Orders", icon: "📋" },
+      { id: "dashboard", label: "Today", icon: "📊" },
+    ];
+  }
+  return [
+    { id: "pos", label: "POS", icon: "🛒" },
+    { id: "stock", label: "Stock", icon: "📦" },
+    { id: "dashboard", label: "Dashboard", icon: "📊" },
+    { id: "orders", label: "Orders", icon: "📋" },
+    { id: "expenses", label: "Expenses", icon: "💰" },
+    { id: "menu", label: "Menu", icon: "🍔" },
+    { id: "settings", label: "Settings", icon: "⚙️" },
+  ];
+}
 
 export function App() {
   const state = usePosState();
@@ -59,12 +70,13 @@ export function App() {
     }} />;
   }
 
-  const items = NAV.filter((item) => (role === "admin" ? true : !item.adminOnly));
+  const items = navItems(role);
 
   return (
     <div className="app shell">
       <aside className="sidebar">
         <div className="brand side">
+          <BrandLogo size={56} />
           <b>{state.shopName.toUpperCase()}</b>
           <span>{role === "admin" ? "Admin" : "Staff"}</span>
         </div>
@@ -84,8 +96,11 @@ export function App() {
       <div className="app-main">
         <header className="topbar">
           <div className="brand">
-            <b>{state.shopName.toUpperCase()}</b>
-            <span>{screen === "pos" ? "Counter POS" : screen}</span>
+            <BrandLogo size={40} />
+            <div>
+              <b>{state.shopName.toUpperCase()}</b>
+              <span>{screen === "pos" ? "Counter POS" : screen}</span>
+            </div>
           </div>
           <button className="today-chip" onClick={() => go("dashboard")} type="button">
             <small>Today</small>

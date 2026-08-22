@@ -10,7 +10,7 @@ import {
 import { newId, rupees } from "./format";
 import { setPosState, usePosState } from "./store";
 import { Confirm, Drawer, Empty } from "./widgets";
-import type { Expense } from "./types";
+import type { Expense, ExpenseCategory } from "./types";
 
 export function ExpenseScreen({ onFlash }: { onFlash: (message: string) => void }) {
   const state = usePosState();
@@ -19,6 +19,8 @@ export function ExpenseScreen({ onFlash }: { onFlash: (message: string) => void 
   const [editing, setEditing] = useState<Expense | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [pending, setPending] = useState<Expense | null>(null);
+  const [editingCat, setEditingCat] = useState<ExpenseCategory | null>(null);
+  const [catName, setCatName] = useState("");
   const [newCat, setNewCat] = useState("");
 
   return (
@@ -93,6 +95,16 @@ export function ExpenseScreen({ onFlash }: { onFlash: (message: string) => void 
         {sortedExpenseCategories(state).map((c) => (
           <div className="list-row" key={c.id}>
             <span>{c.name}</span>
+            <button
+              className="chip"
+              type="button"
+              onClick={() => {
+                setEditingCat(c);
+                setCatName(c.name);
+              }}
+            >
+              Edit
+            </button>
           </div>
         ))}
         <div className="search-row" style={{ padding: "8px 0 0" }}>
@@ -144,6 +156,35 @@ export function ExpenseScreen({ onFlash }: { onFlash: (message: string) => void 
             onFlash("Expense deleted");
           }}
         />
+      ) : null}
+      {editingCat ? (
+        <Drawer title="Edit category" onClose={() => setEditingCat(null)}>
+          <label className="field">
+            <span>Category name</span>
+            <input
+              autoFocus
+              value={catName}
+              onChange={(e) => setCatName(e.target.value)}
+            />
+          </label>
+          <div className="row-actions sticky-form-actions">
+            <button className="chip" type="button" onClick={() => setEditingCat(null)}>
+              Cancel
+            </button>
+            <button
+              className="primary"
+              type="button"
+              onClick={() => {
+                if (!catName.trim()) return;
+                setPosState(upsertExpenseCategory(state, { ...editingCat, name: catName.trim() }));
+                setEditingCat(null);
+                onFlash("Category updated");
+              }}
+            >
+              Save
+            </button>
+          </div>
+        </Drawer>
       ) : null}
     </main>
   );
