@@ -5,12 +5,12 @@
   "display": "standalone",
   "background_color": "#f6ecdc",
   "theme_color": "#a65a32",
+  "orientation": "portrait",
   "icons": [
     {
-      "src": "/happy-sip-logo.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
+      "src": "/1000510311.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
     }
   ]
-  "orientation": "portrait"
 }

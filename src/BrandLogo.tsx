@@ -8,7 +8,7 @@ export function BrandLogo({
   return (
     <img
       className={`brand-logo ${className}`}
-      src="/happy-sip-logo.svg"
+      src="/1000510311.jpg"
       width={size}
       height={size}
       alt="Happy Sip"
