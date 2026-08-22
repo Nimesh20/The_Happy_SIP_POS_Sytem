@@ -88,6 +88,7 @@ img {
   background: #19120c;
   color: #fff8ef;
   flex-shrink: 0;
+  overflow: hidden;
 }
 
 .brand {
@@ -199,20 +200,29 @@ img {
 }
 
 .menu-pane {
+  flex: 1;
   min-height: 0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  overflow: auto;
+  overflow: hidden;
 }
 
 .cats {
   display: flex;
   flex-wrap: nowrap;
+  flex-shrink: 0;
   gap: 8px;
   overflow-x: auto;
   overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
   max-width: 100%;
-  padding: 10px 12px 6px;
+  width: 100%;
+  padding: 8px 12px 6px;
+  background: var(--paper);
+  position: relative;
+  z-index: 1;
   scrollbar-width: none;
 }
 
@@ -241,8 +251,10 @@ img {
 
 .search-row {
   display: flex;
+  flex-shrink: 0;
   gap: 8px;
   padding: 0 12px 8px;
+  background: var(--paper);
 }
 
 .search-row input {
@@ -257,10 +269,13 @@ img {
 .combos {
   display: flex;
   flex-wrap: nowrap;
+  flex-shrink: 0;
   gap: 8px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   max-width: 100%;
   padding: 0 12px 10px;
+  background: var(--paper);
   scrollbar-width: none;
 }
 
@@ -283,6 +298,15 @@ img {
 
 .combo:disabled {
   opacity: 0.45;
+}
+
+.grid-scroll {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .grid {
@@ -430,31 +454,35 @@ img {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 12px;
   flex-shrink: 0;
   width: 100%;
-  min-height: 56px;
-  padding: 8px 14px;
+  min-height: 44px;
+  height: 48px;
+  padding: 0 14px;
   background: #19120c;
   color: #fff8ef;
   text-align: left;
   z-index: 15;
 }
 
-.order-dock span {
-  display: flex;
-  flex-direction: column;
+.order-dock-left,
+.order-dock-right {
+  font-weight: 800;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.order-dock-left {
+  font-size: 14px;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.order-dock em {
-  font-style: normal;
-  font-size: 12px;
-  opacity: 0.75;
-}
-
-.order-dock b {
-  font-size: 20px;
+.order-dock-right {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
 }
 
 .order-backdrop {
@@ -893,6 +921,7 @@ img {
   gap: 2px;
   background: #19120c;
   padding: 4px 4px calc(4px + var(--safe-bottom));
+  max-width: 100%;
 }
 
 .bottom-nav button {
@@ -1230,8 +1259,11 @@ button:active {
   max-width: 100%;
   margin: 0 auto;
   justify-content: center;
-  gap: 14px;
-  padding: 20px 16px calc(20px + var(--safe-bottom));
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: clamp(24px, 8vh, 48px) 20px calc(clamp(24px, 8vh, 48px) + var(--safe-bottom));
+  min-height: 100dvh;
   height: 100dvh;
   overflow: auto;
 }

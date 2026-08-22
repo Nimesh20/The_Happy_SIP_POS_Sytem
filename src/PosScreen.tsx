@@ -195,8 +195,9 @@ export function PosScreen({
           </div>
         ) : null}
 
-        <div className="grid">
-          {products.map((product) => {
+        <div className="grid-scroll">
+          <div className="grid">
+            {products.map((product) => {
             const qty = cartQty(state, product.id);
             const sellable = canSell(state, product.id);
             const left = remainingStock(state, product.id);
@@ -276,7 +277,8 @@ export function PosScreen({
                 </div>
               </article>
             );
-          })}
+            })}
+          </div>
         </div>
       </section>
 
@@ -285,11 +287,10 @@ export function PosScreen({
         type="button"
         onClick={() => setOrderOpen(true)}
       >
-        <span>
-          <strong>{totals.itemCount} items</strong>
-          <em>View order</em>
+        <span className="order-dock-left">
+          🛒 {totals.itemCount} {totals.itemCount === 1 ? "item" : "items"}
         </span>
-        <b>{rupees(totals.total)}</b>
+        <strong className="order-dock-right">{rupees(totals.total)} ›</strong>
       </button>
 
       {orderOpen ? (
