@@ -10,6 +10,7 @@ import {
   comboAvailable,
   comboPrice,
   enabledQuickOrders,
+  nextOrderNumber,
   remainingStock,
   removeFromCart,
   setCartQty,
@@ -17,7 +18,7 @@ import {
   toggleSoldOut,
   visibleProducts,
 } from "./pos";
-import { rupees } from "./format";
+import { orderLabel, rupees, todayKey } from "./format";
 import { setPosState, usePosState } from "./store";
 import type { PaymentMethod } from "./types";
 
@@ -37,6 +38,7 @@ export function PosScreen({
   const lines = cartLines(state);
   const combos = enabledQuickOrders(state);
   const categories = sortedCategories(state);
+  const upcoming = nextOrderNumber(state, todayKey());
 
   return (
     <main className="screen pos-layout">
@@ -103,10 +105,11 @@ export function PosScreen({
             const qty = cartQty(state, product.id);
             const sellable = canSell(state, product.id);
             const left = remainingStock(state, product.id);
+            const low = left != null && left > 0 && left <= 3;
             return (
               <article
                 key={product.id}
-                className={`product ${sellable ? "" : "sold"}`}
+                className={`product ${qty > 0 ? "in-order" : ""} ${sellable ? "" : "sold"}`}
               >
                 <button
                   className="product-main"
@@ -124,19 +127,58 @@ export function PosScreen({
                   )}
                   <span className="name">{product.name}</span>
                   <span className="price">{rupees(product.price)}</span>
-                  {qty > 0 ? <span className="qty-badge">× {qty}</span> : null}
-                  {!sellable ? <span className="qty-badge">Sold out</span> : null}
-                  {sellable && left != null ? (
-                    <span className="stock-left">{left} left</span>
-                  ) : null}
                 </button>
-                <button
-                  className={`stock-btn ${product.soldOut ? "out" : ""}`}
-                  onClick={() => setPosState(toggleSoldOut(state, product.id))}
-                  type="button"
-                >
-                  {product.soldOut ? "Mark available" : "Available"}
-                </button>
+                <div className="product-foot">
+                  <button
+                    className={`avail ${!sellable ? "out" : ""} ${low ? "low" : ""}`}
+                    type="button"
+                    onClick={() => setPosState(toggleSoldOut(state, product.id))}
+                  >
+                    {!sellable
+                      ? "SOLD OUT"
+                      : left != null
+                        ? `● ${left} left`
+                        : "● Available"}
+                  </button>
+                  {qty > 0 ? (
+                    <div className="card-stepper">
+                      <button
+                        type="button"
+                        aria-label={`Decrease ${product.name}`}
+                        onClick={() =>
+                          setPosState(setCartQty(state, product.id, qty - 1))
+                        }
+                      >
+                        −
+                      </button>
+                      <strong>{qty}</strong>
+                      <button
+                        type="button"
+                        aria-label={`Increase ${product.name}`}
+                        disabled={!sellable}
+                        onClick={() => {
+                          setPosState(addProductToCart(state, product.id));
+                          onFlash("✓ Added");
+                        }}
+                      >
+                        +
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      className="add-plus"
+                      disabled={!sellable}
+                      type="button"
+                      aria-label={`Add ${product.name}`}
+                      onClick={() => {
+                        setPosState(addProductToCart(state, product.id));
+                        onFlash("✓ Added");
+                      }}
+                    >
+                      +
+                    </button>
+                  )}
+                </div>
               </article>
             );
           })}
@@ -147,46 +189,28 @@ export function PosScreen({
         <div className="order-head">
           <div>
             <small>Current order</small>
-            <div>{totals.itemCount} items</div>
+            <div>Order {orderLabel(upcoming)}</div>
           </div>
-          <b>{rupees(totals.total)}</b>
         </div>
 
         <div className="lines">
           {lines.length === 0 ? (
-            <div className="line">
-              <div className="meta">
-                Tap food to start
-                <span>Same item again adds +1</span>
-              </div>
+            <div className="order-empty">
+              <div className="empty-icon">🛒</div>
+              <strong>Your order is empty</strong>
+              <span>Tap a product to get started.</span>
             </div>
           ) : (
             lines.map((line) => (
               <div className="line" key={line.productId}>
                 <div className="meta">
                   {line.icon} {line.name}
-                  <span>{rupees(line.price * line.qty)}</span>
+                  <span>
+                    {line.qty} × {rupees(line.price)}
+                  </span>
                 </div>
-                <div className="stepper">
-                  <button
-                    type="button"
-                    aria-label={`Decrease ${line.name}`}
-                    onClick={() =>
-                      setPosState(setCartQty(state, line.productId, line.qty - 1))
-                    }
-                  >
-                    −
-                  </button>
-                  <strong>{line.qty}</strong>
-                  <button
-                    type="button"
-                    aria-label={`Increase ${line.name}`}
-                    onClick={() =>
-                      setPosState(setCartQty(state, line.productId, line.qty + 1))
-                    }
-                  >
-                    +
-                  </button>
+                <div className="line-right">
+                  <strong>{rupees(line.price * line.qty)}</strong>
                   <button
                     className="remove-btn"
                     type="button"
@@ -198,6 +222,14 @@ export function PosScreen({
               </div>
             ))
           )}
+        </div>
+
+        <div className="order-total">
+          <span>{totals.itemCount} items</span>
+          <div>
+            <small>Total</small>
+            <b>{rupees(totals.total)}</b>
+          </div>
         </div>
 
         {lines.length > 0 ? (

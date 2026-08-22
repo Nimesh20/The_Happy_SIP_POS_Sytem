@@ -44,16 +44,34 @@ export function StockScreen({ onFlash }: { onFlash: (message: string) => void })
               <div className="muted">{rupees(product.price)}</div>
               <div className="stats stock-stats">
                 <div className="stat">
-                  <span>Prepared</span>
-                  <b>{prepared}</b>
+                  <span>Opening</span>
+                  <b>
+                    {variantLines(product).reduce((sum, variant) => {
+                      const line = book?.lines.find(
+                        (l) => l.productId === product.id && l.variantId === variant.id,
+                      );
+                      return sum + (line?.opening ?? 0);
+                    }, 0)}
+                  </b>
+                </div>
+                <div className="stat">
+                  <span>Added</span>
+                  <b>
+                    {variantLines(product).reduce((sum, variant) => {
+                      const line = book?.lines.find(
+                        (l) => l.productId === product.id && l.variantId === variant.id,
+                      );
+                      return sum + (line?.added ?? 0);
+                    }, 0)}
+                  </b>
                 </div>
                 <div className="stat">
                   <span>Sold</span>
                   <b>{sold}</b>
                 </div>
                 <div className="stat">
-                  <span>Left</span>
-                  <b>{left ?? prepared}</b>
+                  <span>Remaining</span>
+                  <b>{left ?? Math.max(0, prepared - sold)}</b>
                 </div>
               </div>
               {variantLines(product).map((variant) => {

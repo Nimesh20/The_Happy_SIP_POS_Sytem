@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { setPosState, usePosState } from "./store";
-import { writeRole } from "./session";
 
 export function SettingsScreen({
   onLogout,
@@ -56,10 +55,7 @@ export function SettingsScreen({
       <button
         className="danger"
         type="button"
-        onClick={() => {
-          writeRole(null);
-          onLogout();
-        }}
+        onClick={onLogout}
       >
         Log out
       </button>

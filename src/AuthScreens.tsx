@@ -10,7 +10,7 @@ export function Splash({ onDone }: { onDone: () => void }) {
     const id = window.setTimeout(() => {
       markSplashSeen();
       onDone();
-    }, 1200);
+    }, 900);
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -53,10 +53,10 @@ export function LoginScreen({ onLogin }: { onLogin: (role: Role) => void }) {
   }
 
   return (
-    <main className="screen panel login">
-      <BrandLogo size={132} />
+    <main className="screen panel login enter">
+      <BrandLogo size={148} className="login-logo" />
       <h1>Happy Sip</h1>
-      <p className="muted">Café &amp; good vibes · counter POS</p>
+      <p className="muted tagline">Café &amp; good vibes</p>
       <button className="primary" type="button" onClick={() => enter("staff")}>
         Staff — POS
       </button>
@@ -66,7 +66,7 @@ export function LoginScreen({ onLogin }: { onLogin: (role: Role) => void }) {
       {role ? (
         <section className="card">
           <label className="field">
-            <span>{role === "admin" ? "Admin PIN" : "Staff PIN"}</span>
+            <span>Enter PIN</span>
             <input
               autoFocus
               inputMode="numeric"
@@ -83,7 +83,6 @@ export function LoginScreen({ onLogin }: { onLogin: (role: Role) => void }) {
           </button>
         </section>
       ) : null}
-      <p className="muted">Default admin PIN is 1234. Staff has no PIN until you set one.</p>
     </main>
   );
 }
