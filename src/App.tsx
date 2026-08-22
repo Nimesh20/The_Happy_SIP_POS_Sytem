@@ -148,16 +148,26 @@ export function App() {
       <div className="app-main">
         <header className="topbar">
           <div className="brand">
-            <BrandLogo size={40} />
+            <BrandLogo size={36} />
             <div>
-              <b>{state.shopName.toUpperCase()}</b>
-              <span>{screen === "pos" ? "Counter POS" : items.find((i) => i.id === screen)?.label}</span>
+              <b>{state.shopName}</b>
+              <span className="screen-label">
+                {screen === "pos" ? "Counter POS" : items.find((i) => i.id === screen)?.label}
+              </span>
             </div>
           </div>
           <button className="today-chip" onClick={() => go("dashboard")} type="button">
             <small>Today</small>
             <strong>{rupees(eod.totalSales)}</strong>
             <em>{eod.orderCount} orders</em>
+          </button>
+          <button
+            className="icon-btn header-account"
+            type="button"
+            aria-label="Account"
+            onClick={() => setMoreOpen(true)}
+          >
+            <NAV_ICONS.account size={20} />
           </button>
         </header>
 

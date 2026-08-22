@@ -33,6 +33,7 @@ body,
   margin: 0;
   height: 100%;
   overflow: hidden;
+  max-width: 100%;
   background: var(--paper);
 }
 
@@ -63,8 +64,9 @@ img {
 
 .app.shell {
   height: 100dvh;
+  max-width: 100%;
   overflow: hidden;
-  padding-bottom: calc(64px + var(--safe-bottom));
+  padding-bottom: calc(60px + var(--safe-bottom));
 }
 
 .app-main {
@@ -77,15 +79,15 @@ img {
 }
 
 .topbar {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 20;
   display: flex;
-  align-items: stretch;
+  align-items: center;
   gap: 8px;
-  padding: calc(10px + var(--safe-top)) 12px 10px;
+  padding: calc(8px + var(--safe-top)) 10px 8px;
   background: #19120c;
   color: #fff8ef;
+  flex-shrink: 0;
 }
 
 .brand {
@@ -105,47 +107,64 @@ img {
 }
 
 .brand b {
-  font-size: 20px;
-  letter-spacing: 0.04em;
+  font-size: 16px;
+  letter-spacing: 0.03em;
   line-height: 1.1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.brand span {
-  font-size: 12px;
+.brand span,
+.screen-label {
+  font-size: 11px;
   opacity: 0.72;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .today-chip {
-  min-height: var(--tap);
-  min-width: 132px;
-  border-radius: 16px;
+  min-height: 44px;
+  min-width: 0;
+  max-width: 42%;
+  border-radius: 14px;
   background: #fff8ef;
   color: var(--ink);
-  padding: 6px 12px;
+  padding: 4px 10px;
   text-align: right;
   display: flex;
   flex-direction: column;
   justify-content: center;
+  flex: 0 1 auto;
 }
 
 .today-chip small {
-  font-size: 10px;
-  letter-spacing: 0.12em;
+  font-size: 9px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
 }
 
 .today-chip strong {
-  font-size: 18px;
+  font-size: 15px;
   line-height: 1.1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .today-chip em {
   font-style: normal;
-  font-size: 12px;
+  font-size: 11px;
   color: var(--muted);
+}
+
+.header-account {
+  display: grid;
+  place-items: center;
 }
 
 .icon-btn {
@@ -172,9 +191,10 @@ img {
 
 .pos-layout {
   flex: 1;
-  display: grid;
-  grid-template-columns: 1fr;
+  display: flex;
+  flex-direction: column;
   min-height: 0;
+  min-width: 0;
   overflow: hidden;
 }
 
@@ -187,8 +207,11 @@ img {
 
 .cats {
   display: flex;
+  flex-wrap: nowrap;
   gap: 8px;
   overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
   padding: 10px 12px 6px;
   scrollbar-width: none;
 }
@@ -233,8 +256,10 @@ img {
 
 .combos {
   display: flex;
+  flex-wrap: nowrap;
   gap: 8px;
   overflow-x: auto;
+  max-width: 100%;
   padding: 0 12px 10px;
   scrollbar-width: none;
 }
@@ -262,11 +287,11 @@ img {
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
-  gap: 12px;
-  padding: 0 12px 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 0 10px 16px;
   align-content: start;
-  flex: 1;
+  width: 100%;
 }
 
 .product {
@@ -276,7 +301,8 @@ img {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  min-height: 188px;
+  width: 100%;
+  min-width: 0;
   box-shadow: var(--shadow);
   text-align: left;
   padding: 0;
@@ -297,12 +323,12 @@ img {
 
 .product-main {
   flex: 1;
-  padding: 14px 12px 8px;
+  padding: 12px 10px 6px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
-  min-height: 132px;
+  gap: 4px;
+  min-width: 0;
 }
 
 .product-main:active {
@@ -327,9 +353,10 @@ img {
 }
 
 .product .name {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 800;
   line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 
 .product .price {
@@ -342,16 +369,19 @@ img {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px 10px;
+  gap: 6px;
+  padding: 6px 8px 8px;
+  min-width: 0;
 }
 
 .avail {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--cash-dark);
   min-height: 32px;
+  min-width: 0;
   padding: 0;
+  text-align: left;
 }
 
 .avail.low {
@@ -396,13 +426,70 @@ img {
   text-align: center;
 }
 
+.order-dock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 14px;
+  background: #19120c;
+  color: #fff8ef;
+  text-align: left;
+  z-index: 15;
+}
+
+.order-dock span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.order-dock em {
+  font-style: normal;
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.order-dock b {
+  font-size: 20px;
+}
+
+.order-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  background: rgba(25, 18, 12, 0.4);
+  border: 0;
+}
+
 .order-pane {
-  position: sticky;
-  bottom: calc(64px + var(--safe-bottom));
+  display: none;
+  flex-direction: column;
   background: #fffaf2;
-  border-top: 2px solid var(--ink);
-  padding: 12px 12px 12px;
-  box-shadow: 0 -8px 24px rgba(25, 18, 12, 0.1);
+}
+
+.order-pane.open {
+  display: flex;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(60px + var(--safe-bottom));
+  z-index: 40;
+  max-height: min(78dvh, 560px);
+  border-radius: 20px 20px 0 0;
+  padding: 12px;
+  box-shadow: 0 -8px 24px rgba(25, 18, 12, 0.16);
+}
+
+.sheet-close {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  font-size: 24px;
+  background: var(--paper);
 }
 
 .order-empty {
@@ -523,17 +610,19 @@ img {
 
 .pay {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
 }
 
 .pay button {
-  min-height: 72px;
-  border-radius: 18px;
+  min-height: 56px;
+  width: 100%;
+  min-width: 0;
+  border-radius: 16px;
   color: white;
-  font-size: 22px;
+  font-size: 16px;
   font-weight: 900;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
 }
 
 .pay .cash {
@@ -550,16 +639,23 @@ img {
 
 .toast {
   position: fixed;
-  top: calc(18px + var(--safe-top));
+  top: calc(12px + var(--safe-top));
   left: 50%;
   transform: translateX(-50%);
-  z-index: 40;
+  z-index: 70;
+  max-width: calc(100% - 24px);
   background: var(--ok);
   color: white;
   padding: 12px 18px;
   border-radius: 999px;
   font-weight: 800;
   box-shadow: var(--shadow);
+}
+
+.panel,
+.card,
+.screen {
+  min-width: 0;
 }
 
 .panel {
@@ -600,7 +696,7 @@ img {
 }
 
 .hero-total {
-  font-size: 42px;
+  font-size: clamp(28px, 8vw, 42px);
   line-height: 1;
   margin: 0;
 }
@@ -612,6 +708,12 @@ img {
   padding: 10px 0;
   border-bottom: 1px solid var(--line);
   font-weight: 700;
+  min-width: 0;
+}
+
+.list-row span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .primary,
@@ -702,50 +804,13 @@ img {
   font-weight: 800;
 }
 
-@media (min-width: 720px) {
+@media (min-width: 640px) {
+  .kpi-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
   .grid {
-    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
-  }
-
-  .pos-layout {
-    grid-template-columns: 1fr 340px;
-    min-height: 0;
-    overflow: hidden;
-  }
-
-  .order-pane {
-    position: relative;
-    top: auto;
-    height: auto;
-    max-height: none;
-    border-top: 0;
-    border-left: 2px solid var(--ink);
-    display: flex;
-    flex-direction: column;
-    bottom: auto;
-  }
-
-  .lines {
-    flex: 1;
-    max-height: none;
-  }
-}
-
-@media (min-width: 1100px) {
-  .grid {
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  }
-}
-
-@media (max-width: 360px) {
-  .today-chip {
-    min-width: 118px;
-    padding: 6px 8px;
-  }
-
-  .pay button {
-    font-size: 18px;
-    min-height: 64px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -783,8 +848,8 @@ img {
 
 .more-sheet {
   position: fixed;
-  inset: 0 0 64px;
-  z-index: 24;
+  inset: 0 0 calc(60px + var(--safe-bottom));
+  z-index: 45;
   background: rgba(25, 18, 12, 0.35);
   display: flex;
   align-items: flex-end;
@@ -823,27 +888,21 @@ img {
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 25;
+  z-index: 30;
   display: flex;
   gap: 2px;
-  overflow-x: auto;
   background: #19120c;
-  padding: 6px 6px calc(6px + var(--safe-bottom));
-  scrollbar-width: none;
-}
-
-.bottom-nav::-webkit-scrollbar {
-  display: none;
+  padding: 4px 4px calc(4px + var(--safe-bottom));
 }
 
 .bottom-nav button {
-  flex: 1 0 auto;
-  min-width: 64px;
+  flex: 1 1 0;
+  min-width: 0;
   min-height: 52px;
   color: #d7c4b4;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 800;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   display: flex;
   flex-direction: column;
@@ -862,29 +921,26 @@ img {
   position: fixed;
   inset: 0;
   background: rgba(25, 18, 12, 0.46);
-  z-index: 50;
+  z-index: 80;
   display: flex;
-  justify-content: flex-end;
+  justify-content: stretch;
+  overflow: hidden;
 }
 
 .drawer {
-  width: min(440px, 100%);
+  width: 100%;
+  max-height: 100dvh;
   height: 100%;
   background: var(--paper);
   display: flex;
   flex-direction: column;
-  box-shadow: -12px 0 40px rgba(25, 18, 12, 0.18);
-  animation: slide-in 0.18s ease-out;
+  overflow: hidden;
 }
 
-@media (max-width: 719px) {
-  .overlay {
-    justify-content: stretch;
-  }
-
-  .drawer {
-    width: 100%;
-  }
+.drawer-body {
+  padding: 12px 12px calc(20px + var(--safe-bottom));
+  overflow: auto;
+  min-height: 0;
 }
 
 @keyframes slide-in {
@@ -909,11 +965,6 @@ img {
 .drawer-head h2 {
   margin: 0;
   font-size: 20px;
-}
-
-.drawer-body {
-  padding: 12px 12px calc(20px + var(--safe-bottom));
-  overflow: auto;
 }
 
 .confirm {
@@ -971,7 +1022,7 @@ h1 {
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 
@@ -1018,7 +1069,7 @@ h1 {
 
 .quick-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 8px;
 }
 
@@ -1175,11 +1226,14 @@ button:active {
 }
 
 .login {
-  max-width: 420px;
+  width: min(420px, 100%);
+  max-width: 100%;
   margin: 0 auto;
   justify-content: center;
   gap: 14px;
-  padding-top: 24px;
+  padding: 20px 16px calc(20px + var(--safe-bottom));
+  height: 100dvh;
+  overflow: auto;
 }
 
 .login.enter .login-logo {
@@ -1234,7 +1288,7 @@ button:active {
   filter: brightness(1.03);
 }
 
-@media (min-width: 900px) {
+@media (min-width: 1024px) {
   .app.shell {
     flex-direction: row;
     padding-bottom: 0;
@@ -1259,6 +1313,10 @@ button:active {
     flex: 0 0 auto;
   }
 
+  .brand b {
+    font-size: 18px;
+  }
+
   .nav-item {
     display: flex;
     align-items: center;
@@ -1281,16 +1339,55 @@ button:active {
   }
 
   .bottom-nav,
-  .more-sheet {
+  .more-sheet,
+  .header-account,
+  .order-dock,
+  .order-backdrop,
+  .sheet-close {
     display: none;
   }
 
-  .order-pane {
+  .today-chip {
+    max-width: none;
+    min-width: 132px;
+  }
+
+  .pos-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+
+  .order-pane,
+  .order-pane.open {
+    display: flex;
+    position: relative;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    max-height: none;
     height: 100%;
+    border-radius: 0;
+    border-left: 2px solid var(--ink);
+    padding: 12px;
+    box-shadow: none;
+  }
+
+  .lines {
+    flex: 1;
+    max-height: none;
+  }
+
+  .pay button {
+    min-height: 68px;
+    font-size: 18px;
+  }
+
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   }
 
   .kpi-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .kpi.net {
@@ -1298,6 +1395,11 @@ button:active {
   }
 
   .overlay {
-    align-items: stretch;
+    justify-content: flex-end;
+  }
+
+  .drawer {
+    width: min(440px, 100%);
+    animation: slide-in 0.18s ease-out;
   }
 }

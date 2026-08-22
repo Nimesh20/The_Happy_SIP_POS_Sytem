@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   addComboToCart,
   addProductToCart,
@@ -33,12 +33,107 @@ export function PosScreen({
   const [categoryId, setCategoryId] = useState("all");
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
+  const [orderOpen, setOrderOpen] = useState(false);
   const products = visibleProducts(state, categoryId, searchOpen ? query : "");
   const totals = cartTotals(state);
   const lines = cartLines(state);
   const combos = enabledQuickOrders(state);
   const categories = sortedCategories(state);
   const upcoming = nextOrderNumber(state, todayKey());
+
+  useEffect(() => {
+    if (totals.itemCount === 0) setOrderOpen(false);
+  }, [totals.itemCount]);
+
+  const orderBody = (
+    <>
+      <div className="order-head">
+        <div>
+          <small>Current order</small>
+          <div>Order {orderLabel(upcoming)}</div>
+        </div>
+        <button
+          className="sheet-close"
+          type="button"
+          aria-label="Close order"
+          onClick={() => setOrderOpen(false)}
+        >
+          ×
+        </button>
+      </div>
+
+      <div className="lines">
+        {lines.length === 0 ? (
+          <div className="order-empty">
+            <div className="empty-icon">🛒</div>
+            <strong>Your order is empty</strong>
+            <span>Tap a product to get started.</span>
+          </div>
+        ) : (
+          lines.map((line) => (
+            <div className="line" key={line.productId}>
+              <div className="meta">
+                {line.icon} {line.name}
+                <span>
+                  {line.qty} × {rupees(line.price)}
+                </span>
+              </div>
+              <div className="line-right">
+                <strong>{rupees(line.price * line.qty)}</strong>
+                <button
+                  className="remove-btn"
+                  type="button"
+                  onClick={() => setPosState(removeFromCart(state, line.productId))}
+                >
+                  Remove
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      <div className="order-total">
+        <span>{totals.itemCount} items</span>
+        <div>
+          <small>Total</small>
+          <b>{rupees(totals.total)}</b>
+        </div>
+      </div>
+
+      {lines.length > 0 ? (
+        <button
+          className="text-btn"
+          type="button"
+          onClick={() => {
+            setPosState(clearCart(state));
+            onFlash("Order cleared");
+          }}
+        >
+          Clear current order
+        </button>
+      ) : null}
+
+      <div className="pay">
+        <button
+          className="cash"
+          disabled={totals.total <= 0}
+          onClick={() => onPay("CASH")}
+          type="button"
+        >
+          CASH {rupees(totals.total)}
+        </button>
+        <button
+          className="upi"
+          disabled={totals.total <= 0}
+          onClick={() => onPay("UPI")}
+          type="button"
+        >
+          UPI {rupees(totals.total)}
+        </button>
+      </div>
+    </>
+  );
 
   return (
     <main className="screen pos-layout">
@@ -185,85 +280,28 @@ export function PosScreen({
         </div>
       </section>
 
-      <aside className="order-pane">
-        <div className="order-head">
-          <div>
-            <small>Current order</small>
-            <div>Order {orderLabel(upcoming)}</div>
-          </div>
-        </div>
+      <button
+        className="order-dock"
+        type="button"
+        onClick={() => setOrderOpen(true)}
+      >
+        <span>
+          <strong>{totals.itemCount} items</strong>
+          <em>View order</em>
+        </span>
+        <b>{rupees(totals.total)}</b>
+      </button>
 
-        <div className="lines">
-          {lines.length === 0 ? (
-            <div className="order-empty">
-              <div className="empty-icon">🛒</div>
-              <strong>Your order is empty</strong>
-              <span>Tap a product to get started.</span>
-            </div>
-          ) : (
-            lines.map((line) => (
-              <div className="line" key={line.productId}>
-                <div className="meta">
-                  {line.icon} {line.name}
-                  <span>
-                    {line.qty} × {rupees(line.price)}
-                  </span>
-                </div>
-                <div className="line-right">
-                  <strong>{rupees(line.price * line.qty)}</strong>
-                  <button
-                    className="remove-btn"
-                    type="button"
-                    onClick={() => setPosState(removeFromCart(state, line.productId))}
-                  >
-                    Remove
-                  </button>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
+      {orderOpen ? (
+        <button
+          className="order-backdrop"
+          type="button"
+          aria-label="Close order"
+          onClick={() => setOrderOpen(false)}
+        />
+      ) : null}
 
-        <div className="order-total">
-          <span>{totals.itemCount} items</span>
-          <div>
-            <small>Total</small>
-            <b>{rupees(totals.total)}</b>
-          </div>
-        </div>
-
-        {lines.length > 0 ? (
-          <button
-            className="text-btn"
-            type="button"
-            onClick={() => {
-              setPosState(clearCart(state));
-              onFlash("Order cleared");
-            }}
-          >
-            Clear current order
-          </button>
-        ) : null}
-
-        <div className="pay">
-          <button
-            className="cash"
-            disabled={totals.total <= 0}
-            onClick={() => onPay("CASH")}
-            type="button"
-          >
-            CASH {rupees(totals.total)}
-          </button>
-          <button
-            className="upi"
-            disabled={totals.total <= 0}
-            onClick={() => onPay("UPI")}
-            type="button"
-          >
-            UPI {rupees(totals.total)}
-          </button>
-        </div>
-      </aside>
+      <aside className={`order-pane ${orderOpen ? "open" : ""}`}>{orderBody}</aside>
     </main>
   );
 }
