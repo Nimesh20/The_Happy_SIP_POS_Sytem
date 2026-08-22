@@ -24,3 +24,25 @@ export function newId(): string {
   }
   return `id_${Date.now()}_${Math.random().toString(16).slice(2)}`;
 }
+
+export function displayDate(dateKey: string): string {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: IST,
+  }).format(new Date(Date.UTC(year, month - 1, day, 6, 0, 0)));
+}
+
+export function displayDateShort(dateKey: string): string {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: IST,
+  })
+    .format(new Date(Date.UTC(year, month - 1, day, 6, 0, 0)))
+    .toUpperCase();
+}

@@ -1,4 +1,9 @@
-import type { Category, Product, QuickOrder } from "./types";
+import type {
+  Category,
+  ExpenseCategory,
+  Product,
+  QuickOrder,
+} from "./types";
 
 export const ALL_CATEGORY_ID = "all";
 
@@ -12,96 +17,51 @@ export function seedCategories(): Category[] {
   ];
 }
 
+export function seedExpenseCategories(): ExpenseCategory[] {
+  return [
+    { id: "raw", name: "Raw Material", sortOrder: 0 },
+    { id: "packaging", name: "Packaging", sortOrder: 1 },
+    { id: "gas", name: "Gas", sortOrder: 2 },
+    { id: "transport", name: "Transport", sortOrder: 3 },
+    { id: "electricity", name: "Electricity", sortOrder: 4 },
+    { id: "maintenance", name: "Maintenance", sortOrder: 5 },
+    { id: "other", name: "Other", sortOrder: 6 },
+  ];
+}
+
+function item(
+  id: string,
+  name: string,
+  price: number,
+  categoryId: string,
+  icon: string,
+  sortOrder: number,
+): Product {
+  return {
+    id,
+    name,
+    price,
+    categoryId,
+    icon,
+    imageUrl: "",
+    active: true,
+    soldOut: false,
+    sortOrder,
+    trackStock: false,
+    stockVariants: [],
+  };
+}
+
 export function seedProducts(): Product[] {
   return [
-    {
-      id: "french-fries",
-      name: "French Fries",
-      price: 80,
-      categoryId: "fries",
-      icon: "🍟",
-      imageUrl: "",
-      active: true,
-      soldOut: false,
-      sortOrder: 0,
-    },
-    {
-      id: "chicken-momos",
-      name: "Chicken Momos",
-      price: 120,
-      categoryId: "momos",
-      icon: "🥟",
-      imageUrl: "",
-      active: true,
-      soldOut: false,
-      sortOrder: 1,
-    },
-    {
-      id: "paneer-momos",
-      name: "Paneer Momos",
-      price: 110,
-      categoryId: "momos",
-      icon: "🥟",
-      imageUrl: "",
-      active: true,
-      soldOut: false,
-      sortOrder: 2,
-    },
-    {
-      id: "oreo-shake",
-      name: "Oreo Shake",
-      price: 120,
-      categoryId: "shakes",
-      icon: "🥤",
-      imageUrl: "",
-      active: true,
-      soldOut: false,
-      sortOrder: 3,
-    },
-    {
-      id: "kitkat-shake",
-      name: "KitKat Shake",
-      price: 130,
-      categoryId: "shakes",
-      icon: "🍫",
-      imageUrl: "",
-      active: true,
-      soldOut: false,
-      sortOrder: 4,
-    },
-    {
-      id: "peri-peri-fries",
-      name: "Peri Peri Fries",
-      price: 100,
-      categoryId: "fries",
-      icon: "🌶️",
-      imageUrl: "",
-      active: true,
-      soldOut: false,
-      sortOrder: 5,
-    },
-    {
-      id: "cheese-balls",
-      name: "Cheese Balls",
-      price: 90,
-      categoryId: "snacks",
-      icon: "🧀",
-      imageUrl: "",
-      active: true,
-      soldOut: false,
-      sortOrder: 6,
-    },
-    {
-      id: "watermelon-juice",
-      name: "Watermelon Juice",
-      price: 70,
-      categoryId: "juices",
-      icon: "🍉",
-      imageUrl: "",
-      active: true,
-      soldOut: false,
-      sortOrder: 7,
-    },
+    item("french-fries", "French Fries", 80, "fries", "🍟", 0),
+    item("chicken-momos", "Chicken Momos", 120, "momos", "🥟", 1),
+    item("paneer-momos", "Paneer Momos", 110, "momos", "🥟", 2),
+    item("oreo-shake", "Oreo Shake", 120, "shakes", "🥤", 3),
+    item("kitkat-shake", "KitKat Shake", 130, "shakes", "🍫", 4),
+    item("peri-peri-fries", "Peri Peri Fries", 100, "fries", "🌶️", 5),
+    item("cheese-balls", "Cheese Balls", 90, "snacks", "🧀", 6),
+    item("watermelon-juice", "Watermelon Juice", 70, "juices", "🍉", 7),
   ];
 }
 

@@ -1,11 +1,24 @@
 export type PaymentMethod = "CASH" | "UPI";
-export type Screen = "pos" | "sales" | "admin" | "stock";
+export type Role = "staff" | "admin";
+export type Screen =
+  | "pos"
+  | "dashboard"
+  | "stock"
+  | "orders"
+  | "expenses"
+  | "menu"
+  | "settings";
 export type AdminTab = "products" | "categories" | "combos";
 
 export interface Category {
   id: string;
   name: string;
   sortOrder: number;
+}
+
+export interface StockVariant {
+  id: string;
+  name: string;
 }
 
 export interface Product {
@@ -18,6 +31,8 @@ export interface Product {
   active: boolean;
   soldOut: boolean;
   sortOrder: number;
+  trackStock: boolean;
+  stockVariants: StockVariant[];
 }
 
 export interface ComboItem {
@@ -58,6 +73,39 @@ export interface Order {
   total: number;
 }
 
+export interface ExpenseCategory {
+  id: string;
+  name: string;
+  sortOrder: number;
+}
+
+export interface Expense {
+  id: string;
+  name: string;
+  categoryId: string;
+  amount: number;
+  note: string;
+  dateKey: string;
+  createdAt: number;
+}
+
+export interface StockLine {
+  productId: string;
+  variantId: string;
+  opening: number;
+  added: number;
+}
+
+export interface DailyStockBook {
+  dateKey: string;
+  lines: StockLine[];
+}
+
+export interface Settings {
+  adminPin: string;
+  staffPin: string;
+}
+
 export interface EodReport {
   dateKey: string;
   orderCount: number;
@@ -66,6 +114,14 @@ export interface EodReport {
   cashSales: number;
   upiSales: number;
   averageOrderValue: number;
+  totalExpenses: number;
+  dailyNet: number;
+  expenses: Array<{
+    id: string;
+    name: string;
+    categoryName: string;
+    amount: number;
+  }>;
   productSales: Array<{
     productId: string;
     name: string;
@@ -77,7 +133,14 @@ export interface EodReport {
     name: string;
     revenue: number;
   }>;
-  topProducts: Array<{ name: string; qty: number }>;
+  topProducts: Array<{ name: string; qty: number; revenue: number }>;
+  stockRemaining: Array<{
+    productId: string;
+    name: string;
+    prepared: number;
+    sold: number;
+    remaining: number;
+  }>;
 }
 
 export interface ClosedDay {
@@ -94,6 +157,20 @@ export interface PosState {
   orders: Order[];
   closedDays: ClosedDay[];
   shopName: string;
+  expenses: Expense[];
+  expenseCategories: ExpenseCategory[];
+  stockBooks: DailyStockBook[];
+  settings: Settings;
 }
 
 export const PAYMENT_METHODS: PaymentMethod[] = ["CASH", "UPI"];
+export const STAFF_SCREENS: Screen[] = ["pos", "stock", "orders", "dashboard"];
+export const ADMIN_SCREENS: Screen[] = [
+  "pos",
+  "stock",
+  "dashboard",
+  "orders",
+  "expenses",
+  "menu",
+  "settings",
+];
