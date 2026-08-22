@@ -10,7 +10,11 @@ import {
   comboAvailable,
   comboPrice,
   enabledQuickOrders,
+  isMomoProduct,
   nextOrderNumber,
+  oversellMessage,
+  PORTION_FULL,
+  PORTION_HALF,
   remainingStock,
   removeFromCart,
   setCartQty,
@@ -18,9 +22,9 @@ import {
   toggleSoldOut,
   visibleProducts,
 } from "./pos";
-import { orderLabel, rupees, todayKey } from "./format";
+import { formatFullEquivalent, lineDisplayName, orderLabel, rupees, todayKey } from "./format";
 import { setPosState, usePosState } from "./store";
-import type { PaymentMethod } from "./types";
+import type { PaymentMethod, Product } from "./types";
 
 export function PosScreen({
   onPay,
@@ -34,6 +38,7 @@ export function PosScreen({
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [orderOpen, setOrderOpen] = useState(false);
+  const [picking, setPicking] = useState<Product | null>(null);
   const products = visibleProducts(state, categoryId, searchOpen ? query : "");
   const totals = cartTotals(state);
   const lines = cartLines(state);
@@ -44,6 +49,43 @@ export function PosScreen({
   useEffect(() => {
     if (totals.itemCount === 0) setOrderOpen(false);
   }, [totals.itemCount]);
+
+  function addSingle(productId: string) {
+    const blocked = oversellMessage(state, productId, "");
+    if (blocked && !canSell(state, productId)) {
+      onFlash(blocked);
+      return;
+    }
+    const next = addProductToCart(state, productId);
+    if (cartQty(next, productId) === cartQty(state, productId)) {
+      onFlash(oversellMessage(state, productId, "") ?? "Sold out");
+      return;
+    }
+    setPosState(next);
+    onFlash("✓ Added");
+  }
+
+  function addPortion(product: Product, portionId: string) {
+    const blocked = oversellMessage(state, product.id, portionId);
+    if (blocked) {
+      onFlash(blocked);
+      return;
+    }
+    setPosState(addProductToCart(state, product.id, portionId));
+    onFlash("✓ Added");
+  }
+
+  function openProduct(product: Product) {
+    if (isMomoProduct(product)) {
+      if (!canSell(state, product.id)) {
+        onFlash(oversellMessage(state, product.id, PORTION_HALF) ?? "Sold out");
+        return;
+      }
+      setPicking(product);
+      return;
+    }
+    addSingle(product.id);
+  }
 
   const orderBody = (
     <>
@@ -71,11 +113,12 @@ export function PosScreen({
           </div>
         ) : (
           lines.map((line) => (
-            <div className="line" key={line.productId}>
+            <div className="line" key={`${line.productId}-${line.portionId}`}>
               <div className="meta">
-                {line.icon} {line.name}
+                {line.icon} {lineDisplayName(line.name, line.portionName)}
                 <span>
-                  {line.qty} × {rupees(line.price)}
+                  {line.portionName ? `${line.portionName} × ${line.qty}` : `${line.qty} ×`}{" "}
+                  {rupees(line.price)}
                 </span>
               </div>
               <div className="line-right">
@@ -83,7 +126,9 @@ export function PosScreen({
                 <button
                   className="remove-btn"
                   type="button"
-                  onClick={() => setPosState(removeFromCart(state, line.productId))}
+                  onClick={() =>
+                    setPosState(removeFromCart(state, line.productId, line.portionId))
+                  }
                 >
                   Remove
                 </button>
@@ -202,6 +247,9 @@ export function PosScreen({
             const sellable = canSell(state, product.id);
             const left = remainingStock(state, product.id);
             const low = left != null && left > 0 && left <= 3;
+            const momo = isMomoProduct(product);
+            const fullQty = cartQty(state, product.id, PORTION_FULL);
+            const halfQty = cartQty(state, product.id, PORTION_HALF);
             return (
               <article
                 key={product.id}
@@ -210,10 +258,7 @@ export function PosScreen({
                 <button
                   className="product-main"
                   disabled={!sellable}
-                  onClick={() => {
-                    setPosState(addProductToCart(state, product.id));
-                    onFlash("✓ Added");
-                  }}
+                  onClick={() => openProduct(product)}
                   type="button"
                 >
                   {product.imageUrl ? (
@@ -233,7 +278,9 @@ export function PosScreen({
                     {!sellable
                       ? "SOLD OUT"
                       : left != null
-                        ? `● ${left} left`
+                        ? momo
+                          ? `● ${formatFullEquivalent(left)}`
+                          : `● ${left} left`
                         : "● Available"}
                   </button>
                   {qty > 0 ? (
@@ -241,9 +288,21 @@ export function PosScreen({
                       <button
                         type="button"
                         aria-label={`Decrease ${product.name}`}
-                        onClick={() =>
-                          setPosState(setCartQty(state, product.id, qty - 1))
-                        }
+                        onClick={() => {
+                          if (momo) {
+                            if (fullQty && halfQty) {
+                              setPicking(product);
+                              return;
+                            }
+                            const portionId = halfQty ? PORTION_HALF : PORTION_FULL;
+                            const current = halfQty || fullQty;
+                            setPosState(
+                              setCartQty(state, product.id, current - 1, portionId),
+                            );
+                            return;
+                          }
+                          setPosState(setCartQty(state, product.id, qty - 1));
+                        }}
                       >
                         −
                       </button>
@@ -252,10 +311,7 @@ export function PosScreen({
                         type="button"
                         aria-label={`Increase ${product.name}`}
                         disabled={!sellable}
-                        onClick={() => {
-                          setPosState(addProductToCart(state, product.id));
-                          onFlash("✓ Added");
-                        }}
+                        onClick={() => openProduct(product)}
                       >
                         +
                       </button>
@@ -266,10 +322,7 @@ export function PosScreen({
                       disabled={!sellable}
                       type="button"
                       aria-label={`Add ${product.name}`}
-                      onClick={() => {
-                        setPosState(addProductToCart(state, product.id));
-                        onFlash("✓ Added");
-                      }}
+                      onClick={() => openProduct(product)}
                     >
                       +
                     </button>
@@ -303,6 +356,78 @@ export function PosScreen({
       ) : null}
 
       <aside className={`order-pane ${orderOpen ? "open" : ""}`}>{orderBody}</aside>
+
+      {picking ? (
+        <>
+          <button
+            className="portion-backdrop"
+            type="button"
+            aria-label="Close portion picker"
+            onClick={() => setPicking(null)}
+          />
+          <aside className="portion-sheet" role="dialog" aria-label="Choose portion">
+            <div className="order-head">
+              <div>
+                <small>Choose portion</small>
+                <div>
+                  {picking.icon} {picking.name}
+                </div>
+              </div>
+              <button
+                className="sheet-close"
+                type="button"
+                aria-label="Close"
+                onClick={() => setPicking(null)}
+              >
+                ×
+              </button>
+            </div>
+            {[PORTION_FULL, PORTION_HALF].map((portionId) => {
+              const available = canSell(state, picking.id, Date.now(), portionId);
+              const qty = cartQty(state, picking.id, portionId);
+              const price = portionId === PORTION_HALF ? picking.halfPrice : picking.price;
+              const label = portionId === PORTION_FULL ? "FULL" : "HALF";
+              return (
+                <div className={`portion-choice ${available ? "" : "sold"}`} key={portionId}>
+                  <button
+                    type="button"
+                    className="portion-add"
+                    disabled={!available && qty === 0}
+                    onClick={() => addPortion(picking, portionId)}
+                  >
+                    <strong>
+                      {label} {rupees(price)}
+                    </strong>
+                    <span>{available ? "Available" : "SOLD OUT"}</span>
+                  </button>
+                  {qty > 0 ? (
+                    <div className="card-stepper">
+                      <button
+                        type="button"
+                        aria-label={`Decrease ${label}`}
+                        onClick={() =>
+                          setPosState(setCartQty(state, picking.id, qty - 1, portionId))
+                        }
+                      >
+                        −
+                      </button>
+                      <strong>{qty}</strong>
+                      <button
+                        type="button"
+                        aria-label={`Increase ${label}`}
+                        disabled={!available}
+                        onClick={() => addPortion(picking, portionId)}
+                      >
+                        +
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
+          </aside>
+        </>
+      ) : null}
     </main>
   );
 }

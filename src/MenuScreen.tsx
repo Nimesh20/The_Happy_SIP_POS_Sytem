@@ -15,6 +15,7 @@ import {
   upsertCategory,
   upsertProduct,
   upsertQuickOrder,
+  isMomoProduct,
 } from "./pos";
 import { newId, rupees } from "./format";
 import { setPosState, usePosState } from "./store";
@@ -79,7 +80,9 @@ export function MenuScreen({ onFlash }: { onFlash: (message: string) => void }) 
                     <div>
                       <strong>{product.name}</strong>
                       <div className="muted">
-                        {rupees(product.price)} · Category: {category?.name ?? "—"}
+                        {isMomoProduct(product)
+                          ? `Full ${rupees(product.price)} · Half ${rupees(product.halfPrice)} · Category: ${category?.name ?? "—"}`
+                          : `${rupees(product.price)} · Category: ${category?.name ?? "—"}`}
                       </div>
                       <div className={`status ${product.active ? "" : "off"}`}>
                         Status:{" "}
@@ -322,7 +325,6 @@ function ProductEditor({
 }) {
   const state = usePosState();
   const [draft, setDraft] = useState(product);
-  const [variantName, setVariantName] = useState("");
 
   function readImage(file: File) {
     const reader = new FileReader();
@@ -357,7 +359,7 @@ function ProductEditor({
         </select>
       </label>
       <label className="field">
-        <span>Price</span>
+        <span>{draft.productType === "momo" ? "Full price" : "Price"}</span>
         <input
           inputMode="numeric"
           value={draft.price ? String(draft.price) : ""}
@@ -367,6 +369,36 @@ function ProductEditor({
           placeholder="150"
         />
       </label>
+      <label className="toggle">
+        <input
+          type="checkbox"
+          checked={draft.productType === "momo"}
+          onChange={(e) =>
+            setDraft({
+              ...draft,
+              productType: e.target.checked ? "momo" : "single",
+              halfPrice: e.target.checked ? draft.halfPrice : 0,
+            })
+          }
+        />
+        <span>Momo portions (Full and Half share one stock)</span>
+      </label>
+      {draft.productType === "momo" ? (
+        <label className="field">
+          <span>Half price</span>
+          <input
+            inputMode="numeric"
+            value={draft.halfPrice ? String(draft.halfPrice) : ""}
+            onChange={(e) =>
+              setDraft({
+                ...draft,
+                halfPrice: Number(e.target.value.replace(/[^\d]/g, "")) || 0,
+              })
+            }
+            placeholder="70"
+          />
+        </label>
+      ) : null}
       <label className="field">
         <span>Image</span>
         <input
@@ -401,51 +433,10 @@ function ProductEditor({
         />
         <span>Track daily stock</span>
       </label>
-      {draft.trackStock ? (
-        <div className="field">
-          <span>Stock type / variants (optional)</span>
-          <div className="row-actions">
-            {draft.stockVariants.map((v) => (
-              <button
-                key={v.id}
-                className="chip on"
-                type="button"
-                onClick={() =>
-                  setDraft({
-                    ...draft,
-                    stockVariants: draft.stockVariants.filter((x) => x.id !== v.id),
-                  })
-                }
-              >
-                {v.name} ×
-              </button>
-            ))}
-          </div>
-          <div className="search-row" style={{ padding: 0 }}>
-            <input
-              value={variantName}
-              placeholder="Full / Half"
-              onChange={(e) => setVariantName(e.target.value)}
-            />
-            <button
-              className="chip"
-              type="button"
-              onClick={() => {
-                if (!variantName.trim()) return;
-                setDraft({
-                  ...draft,
-                  stockVariants: [
-                    ...draft.stockVariants,
-                    { id: newId(), name: variantName.trim() },
-                  ],
-                });
-                setVariantName("");
-              }}
-            >
-              Add
-            </button>
-          </div>
-        </div>
+      {draft.trackStock && draft.productType === "momo" ? (
+        <p className="muted">
+          Opening stock is entered as Full portions. Half sales use 0.5 of that inventory.
+        </p>
       ) : null}
       <label className="toggle">
         <input
@@ -470,6 +461,7 @@ function ProductEditor({
           type="button"
           onClick={() => {
             if (!draft.name.trim() || draft.price <= 0) return;
+            if (draft.productType === "momo" && draft.halfPrice <= 0) return;
             setPosState(upsertProduct(state, { ...draft, name: draft.name.trim() }));
             onSaved(isNew ? "✓ Product added successfully" : "✓ Product updated");
           }}

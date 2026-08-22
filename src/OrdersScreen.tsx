@@ -42,9 +42,10 @@ export function OrdersScreen({ onGo }: { onGo: (screen: Screen) => void }) {
               </div>
               {open
                 ? order.items.map((line) => (
-                    <div className="list-row" key={`${order.id}-${line.productId}`}>
+                    <div className="list-row" key={`${order.id}-${line.productId}-${line.portionId}`}>
                       <span>
-                        {line.icon} {line.name} × {line.qty}
+                        {line.icon} {line.portionName ? `${line.name} — ${line.portionName}` : line.name}{" "}
+                        × {line.qty}
                       </span>
                       <span>{rupees(line.price * line.qty)}</span>
                     </div>

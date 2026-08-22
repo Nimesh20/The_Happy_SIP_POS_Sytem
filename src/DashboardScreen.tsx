@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { BrandLogo } from "./BrandLogo";
-import { buildEod, closeDay } from "./pos";
-import { displayDate, displayDateShort, rupees, todayKey } from "./format";
+import { buildEod, closeDay, isMomoProduct } from "./pos";
+import { displayDate, displayDateShort, formatFullEquivalent, rupees, todayKey } from "./format";
 import { setPosState, usePosState } from "./store";
 import { Confirm, Empty } from "./widgets";
 import type { Role, Screen } from "./types";
@@ -125,7 +125,11 @@ export function DashboardScreen({
                 {MEDALS[index] ?? `${index + 1}.`} {row.name}
                 <em className="sub">
                   {" "}
-                  {row.qty} sold
+                  {row.fullQty || row.halfQty
+                    ? `${row.fullQty ? `Full ${row.fullQty}` : ""}${
+                        row.fullQty && row.halfQty ? " · " : ""
+                      }${row.halfQty ? `Half ${row.halfQty}` : ""}`
+                    : `${row.qty} sold`}
                 </em>
               </span>
               <span>{rupees(row.revenue)}</span>
@@ -201,13 +205,35 @@ export function DashboardScreen({
             ))}
           </>
         ) : null}
+        {eod.productSales.length > 0 ? (
+          <>
+            <strong>Product sales</strong>
+            {eod.productSales.map((row) => (
+              <div className="list-row" key={`sale-${row.productId}`}>
+                <span>
+                  {row.name}
+                  <em className="sub">
+                    {row.fullQty || row.halfQty
+                      ? ` Full ${row.fullQty} · Half ${row.halfQty} · used ${row.inventoryConsumed}`
+                      : ` Single ${row.singleQty || row.qty}`}
+                  </em>
+                </span>
+                <span>{rupees(row.revenue)}</span>
+              </div>
+            ))}
+          </>
+        ) : null}
         {eod.stockRemaining.length > 0 ? (
           <>
-            <strong>Stock remaining</strong>
+            <strong>Inventory remaining</strong>
             {eod.stockRemaining.map((row) => (
               <div className="list-row" key={row.productId}>
                 <span>{row.name}</span>
-                <span>{row.remaining} left</span>
+                <span>
+                  {row.productType === "momo" || isMomoProduct(state.products.find((p) => p.id === row.productId))
+                    ? formatFullEquivalent(row.remaining)
+                    : row.remaining}
+                </span>
               </div>
             ))}
           </>

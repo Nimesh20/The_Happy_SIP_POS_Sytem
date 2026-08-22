@@ -9,6 +9,8 @@ export type Screen =
   | "menu"
   | "settings";
 export type AdminTab = "products" | "categories" | "combos";
+export type ProductType = "single" | "momo";
+export type PortionId = "full" | "half";
 
 export interface Category {
   id: string;
@@ -16,15 +18,11 @@ export interface Category {
   sortOrder: number;
 }
 
-export interface StockVariant {
-  id: string;
-  name: string;
-}
-
 export interface Product {
   id: string;
   name: string;
   price: number;
+  halfPrice: number;
   categoryId: string;
   icon: string;
   imageUrl: string;
@@ -32,7 +30,7 @@ export interface Product {
   soldOut: boolean;
   sortOrder: number;
   trackStock: boolean;
-  stockVariants: StockVariant[];
+  productType: ProductType;
 }
 
 export interface ComboItem {
@@ -51,6 +49,7 @@ export interface QuickOrder {
 
 export interface CartLine {
   productId: string;
+  portionId: string;
   qty: number;
 }
 
@@ -60,6 +59,9 @@ export interface OrderLine {
   price: number;
   qty: number;
   icon: string;
+  portionId: string;
+  portionName: string;
+  inventoryUnits: number;
 }
 
 export interface Order {
@@ -127,6 +129,10 @@ export interface EodReport {
     name: string;
     qty: number;
     revenue: number;
+    inventoryConsumed: number;
+    fullQty: number;
+    halfQty: number;
+    singleQty: number;
   }>;
   categorySales: Array<{
     categoryId: string;
@@ -140,6 +146,10 @@ export interface EodReport {
     prepared: number;
     sold: number;
     remaining: number;
+    soldFull: number;
+    soldHalf: number;
+    soldSingle: number;
+    productType: ProductType;
   }>;
 }
 

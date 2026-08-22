@@ -1,4 +1,4 @@
-import { newId, todayKey } from "./format";
+import { newId, formatFullEquivalent, roundHalfUnits, todayKey } from "./format";
 import {
   seedCategories,
   seedExpenseCategories,
@@ -18,11 +18,15 @@ import type {
   PaymentMethod,
   PosState,
   Product,
+  ProductType,
   QuickOrder,
   Settings,
   StockLine,
 } from "./types";
 import { PAYMENT_METHODS } from "./types";
+
+export const PORTION_FULL = "full";
+export const PORTION_HALF = "half";
 
 export const STORAGE_KEY = "happy-sip-pos-v1";
 
@@ -48,19 +52,112 @@ export function emptyState(): PosState {
 }
 
 function migrateProduct(raw: Partial<Product> & Pick<Product, "id" | "name">): Product {
+  const seeded = seedProducts().find((p) => p.id === raw.id);
+  const productType: ProductType =
+    raw.productType === "momo" ||
+    seeded?.productType === "momo" ||
+    raw.categoryId === "momos"
+      ? "momo"
+      : "single";
   return {
     id: raw.id,
     name: raw.name,
-    price: Number(raw.price) || 0,
-    categoryId: raw.categoryId || "snacks",
-    icon: raw.icon || "🥤",
+    price: Number(raw.price) || seeded?.price || 0,
+    halfPrice: Number(raw.halfPrice) || seeded?.halfPrice || 0,
+    categoryId: raw.categoryId || seeded?.categoryId || "snacks",
+    icon: raw.icon || seeded?.icon || "🥤",
     imageUrl: raw.imageUrl || "",
     active: raw.active !== false,
     soldOut: Boolean(raw.soldOut),
-    sortOrder: Number(raw.sortOrder) || 0,
-    trackStock: Boolean(raw.trackStock),
-    stockVariants: Array.isArray(raw.stockVariants) ? raw.stockVariants : [],
+    sortOrder: Number(raw.sortOrder) || seeded?.sortOrder || 0,
+    trackStock:
+      raw.trackStock != null ? Boolean(raw.trackStock) : Boolean(seeded?.trackStock),
+    productType,
   };
+}
+
+function migrateOrderLine(
+  raw: Partial<OrderLine> & Pick<OrderLine, "productId" | "name" | "price" | "qty">,
+): OrderLine {
+  return {
+    productId: raw.productId,
+    name: raw.name,
+    price: Number(raw.price) || 0,
+    qty: Number(raw.qty) || 0,
+    icon: raw.icon || "",
+    portionId: raw.portionId ?? "",
+    portionName: raw.portionName ?? "",
+    inventoryUnits: raw.inventoryUnits ?? 1,
+  };
+}
+
+function migrateCartLine(
+  raw: Partial<CartLine> & Pick<CartLine, "productId" | "qty">,
+  products: Product[],
+): CartLine {
+  const product = products.find((p) => p.id === raw.productId);
+  const portionId = raw.portionId ?? (isMomoProduct(product) ? PORTION_FULL : "");
+  return {
+    productId: raw.productId,
+    portionId,
+    qty: Number(raw.qty) || 0,
+  };
+}
+
+function collapseStockBooks(books: DailyStockBook[]): DailyStockBook[] {
+  return books.map((book) => {
+    const grouped = new Map<string, StockLine[]>();
+    for (const line of book.lines) {
+      const rows = grouped.get(line.productId) ?? [];
+      rows.push(line);
+      grouped.set(line.productId, rows);
+    }
+    const lines: StockLine[] = [];
+    for (const [productId, rows] of grouped) {
+      const preferred =
+        rows.find((l) => l.variantId === "") ??
+        rows.find((l) => /full/i.test(l.variantId)) ??
+        rows.reduce((best, line) =>
+          line.opening + line.added > best.opening + best.added ? line : best,
+        );
+      lines.push({
+        productId,
+        variantId: "",
+        opening: preferred.opening,
+        added: preferred.added,
+      });
+    }
+    return { dateKey: book.dateKey, lines };
+  });
+}
+
+export function isMomoProduct(product: Product | undefined): boolean {
+  return product?.productType === "momo";
+}
+
+export function portionNameOf(portionId: string): string {
+  if (portionId === PORTION_FULL) return "Full";
+  if (portionId === PORTION_HALF) return "Half";
+  return "";
+}
+
+export function portionUnits(product: Product | undefined, portionId: string): number {
+  if (isMomoProduct(product) && portionId === PORTION_HALF) return 0.5;
+  return 1;
+}
+
+export function portionPrice(product: Product, portionId: string): number {
+  if (isMomoProduct(product) && portionId === PORTION_HALF) return product.halfPrice;
+  return product.price;
+}
+
+export function normalizePortionId(
+  product: Product | undefined,
+  portionId?: string,
+): string {
+  if (!isMomoProduct(product)) return "";
+  if (portionId === PORTION_HALF || portionId === PORTION_FULL) return portionId;
+  return "";
 }
 
 export function migrateState(parsed: Partial<PosState>): PosState {
@@ -69,19 +166,23 @@ export function migrateState(parsed: Partial<PosState>): PosState {
     parsed.expenseCategories?.length
       ? parsed.expenseCategories
       : base.expenseCategories;
+  const products = parsed.products?.length
+    ? parsed.products.map((p) => migrateProduct(p))
+    : base.products;
   return {
     shopName: parsed.shopName || base.shopName,
     categories: parsed.categories?.length ? parsed.categories : base.categories,
-    products: parsed.products?.length
-      ? parsed.products.map((p) => migrateProduct(p))
-      : base.products,
+    products,
     quickOrders: parsed.quickOrders ?? base.quickOrders,
-    cart: parsed.cart ?? [],
-    orders: parsed.orders ?? [],
+    cart: (parsed.cart ?? []).map((line) => migrateCartLine(line, products)),
+    orders: (parsed.orders ?? []).map((order) => ({
+      ...order,
+      items: order.items.map((line) => migrateOrderLine(line)),
+    })),
     closedDays: parsed.closedDays ?? [],
     expenses: parsed.expenses ?? [],
     expenseCategories,
-    stockBooks: parsed.stockBooks ?? [],
+    stockBooks: collapseStockBooks(parsed.stockBooks ?? []),
     settings: {
       ...DEFAULT_SETTINGS,
       ...parsed.settings,
@@ -132,18 +233,51 @@ export function enabledQuickOrders(state: PosState): QuickOrder[] {
     .sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
-export function cartQty(state: PosState, productId: string): number {
-  return state.cart.find((l) => l.productId === productId)?.qty ?? 0;
+export function cartQty(
+  state: PosState,
+  productId: string,
+  portionId?: string,
+): number {
+  return state.cart
+    .filter(
+      (l) =>
+        l.productId === productId &&
+        (portionId == null || l.portionId === portionId),
+    )
+    .reduce((sum, line) => sum + line.qty, 0);
 }
 
-export function cartLines(state: PosState): Array<CartLine & Product> {
+export function cartReservedUnits(state: PosState, productId: string): number {
+  const product = state.products.find((p) => p.id === productId);
+  return roundHalfUnits(
+    state.cart
+      .filter((l) => l.productId === productId)
+      .reduce((sum, line) => sum + line.qty * portionUnits(product, line.portionId), 0),
+  );
+}
+
+export function cartLines(state: PosState): Array<
+  CartLine &
+    Product & { portionName: string; inventoryUnits: number }
+> {
   return state.cart
     .map((line) => {
       const product = state.products.find((p) => p.id === line.productId);
       if (!product) return null;
-      return { ...line, ...product };
+      return {
+        ...line,
+        ...product,
+        price: portionPrice(product, line.portionId),
+        portionName: portionNameOf(line.portionId),
+        inventoryUnits: portionUnits(product, line.portionId),
+      };
     })
-    .filter((row): row is CartLine & Product => row !== null);
+    .filter(
+      (
+        row,
+      ): row is CartLine &
+        Product & { portionName: string; inventoryUnits: number } => row !== null,
+    );
 }
 
 export function cartTotals(state: PosState): { itemCount: number; total: number } {
@@ -165,7 +299,8 @@ export function comboPrice(state: PosState, combo: QuickOrder): number {
 export function comboAvailable(state: PosState, combo: QuickOrder): boolean {
   return combo.items.every((item) => {
     const product = state.products.find((p) => p.id === item.productId);
-    return product && product.active && canSell(state, product.id);
+    const portionId = isMomoProduct(product) ? PORTION_FULL : "";
+    return product && product.active && canSell(state, product.id, Date.now(), portionId);
   });
 }
 
@@ -185,19 +320,64 @@ export function preparedQty(
     .reduce((sum, l) => sum + l.opening + l.added, 0);
 }
 
+export function lineInventoryUnits(
+  state: PosState,
+  line: Pick<OrderLine, "productId" | "portionId" | "inventoryUnits">,
+): number {
+  if (line.inventoryUnits != null && line.inventoryUnits > 0) {
+    return line.inventoryUnits;
+  }
+  const product = state.products.find((p) => p.id === line.productId);
+  return portionUnits(product, line.portionId || (isMomoProduct(product) ? PORTION_FULL : ""));
+}
+
+export function soldUnitsToday(
+  state: PosState,
+  productId: string,
+  now = Date.now(),
+): number {
+  return roundHalfUnits(
+    todaysOrders(state, now).reduce(
+      (sum, order) =>
+        sum +
+        order.items
+          .filter((line) => line.productId === productId)
+          .reduce((n, line) => n + line.qty * lineInventoryUnits(state, line), 0),
+      0,
+    ),
+  );
+}
+
 export function soldQtyToday(
   state: PosState,
   productId: string,
   now = Date.now(),
 ): number {
-  return todaysOrders(state, now).reduce(
-    (sum, order) =>
-      sum +
-      order.items
-        .filter((line) => line.productId === productId)
-        .reduce((n, line) => n + line.qty, 0),
-    0,
-  );
+  return soldUnitsToday(state, productId, now);
+}
+
+export function soldPortionCounts(
+  state: PosState,
+  productId: string,
+  now = Date.now(),
+): { full: number; half: number; single: number } {
+  const product = state.products.find((p) => p.id === productId);
+  let full = 0;
+  let half = 0;
+  let single = 0;
+  for (const order of todaysOrders(state, now)) {
+    for (const line of order.items) {
+      if (line.productId !== productId) continue;
+      if (line.portionId === PORTION_HALF || line.portionName === "Half") {
+        half += line.qty;
+      } else if (isMomoProduct(product) || line.portionId === PORTION_FULL) {
+        full += line.qty;
+      } else {
+        single += line.qty;
+      }
+    }
+  }
+  return { full, half, single };
 }
 
 export function hasStockRecord(
@@ -216,25 +396,82 @@ export function remainingStock(
 ): number | null {
   const product = state.products.find((p) => p.id === productId);
   if (!product?.trackStock || !hasStockRecord(state, productId, now)) return null;
-  return Math.max(0, preparedQty(state, productId, now) - soldQtyToday(state, productId, now));
+  return roundHalfUnits(
+    Math.max(0, preparedQty(state, productId, now) - soldUnitsToday(state, productId, now)),
+  );
 }
 
-export function canSell(state: PosState, productId: string, now = Date.now()): boolean {
+export function availableUnits(
+  state: PosState,
+  productId: string,
+  now = Date.now(),
+): number | null {
+  const remaining = remainingStock(state, productId, now);
+  if (remaining == null) return null;
+  return roundHalfUnits(Math.max(0, remaining - cartReservedUnits(state, productId)));
+}
+
+export function minSellUnits(product: Product | undefined): number {
+  return isMomoProduct(product) ? 0.5 : 1;
+}
+
+export function canSell(
+  state: PosState,
+  productId: string,
+  now = Date.now(),
+  portionId?: string,
+): boolean {
   const product = state.products.find((p) => p.id === productId);
   if (!product || !product.active || product.soldOut) return false;
-  const remaining = remainingStock(state, productId, now);
-  if (remaining == null) return true;
-  return remaining - cartQty(state, productId) > 0;
+  if (isMomoProduct(product) && portionId === PORTION_HALF && product.halfPrice <= 0) {
+    return false;
+  }
+  const available = availableUnits(state, productId, now);
+  if (available == null) return true;
+  const units =
+    portionId != null ? portionUnits(product, portionId) : minSellUnits(product);
+  return available + 1e-9 >= units;
 }
 
-export function addProductToCart(state: PosState, productId: string): PosState {
-  if (!canSell(state, productId)) return state;
-  const existing = state.cart.find((l) => l.productId === productId);
+export function oversellMessage(
+  state: PosState,
+  productId: string,
+  portionId: string,
+  now = Date.now(),
+): string | null {
+  if (canSell(state, productId, now, portionId)) return null;
+  const product = state.products.find((p) => p.id === productId);
+  if (!product || !product.active || product.soldOut) return "Sold out";
+  const remaining = remainingStock(state, productId, now);
+  if (remaining == null) return "Sold out";
+  const halves = Math.round(remaining * 2);
+  if (halves <= 0) return "Sold out";
+  if (halves === 1) return "Only 1 Half portion remaining.";
+  const fulls = Math.floor(halves / 2);
+  if (halves % 2 === 0) {
+    return `Only ${fulls} Full portion${fulls === 1 ? "" : "s"} remaining.`;
+  }
+  return `Only ${formatFullEquivalent(remaining).replace(/^Sold Out$/, "0")} remaining.`;
+}
+
+export function addProductToCart(
+  state: PosState,
+  productId: string,
+  portionId?: string,
+  now = Date.now(),
+): PosState {
+  const product = state.products.find((p) => p.id === productId);
+  const pid = normalizePortionId(product, portionId);
+  if (isMomoProduct(product) && pid === "") return state;
+  if (!canSell(state, productId, now, pid)) return state;
+  const existing = state.cart.find(
+    (l) => l.productId === productId && l.portionId === pid,
+  );
   const cart = existing
     ? state.cart.map((l) =>
-        l.productId === productId ? { ...l, qty: l.qty + 1 } : l,
+        l.productId === productId && l.portionId === pid ? { ...l, qty: l.qty + 1 } : l,
       )
-    : [...state.cart, { productId, qty: 1 }];
+    : [...state.cart, { productId, portionId: pid, qty: 1 }];
   return { ...state, cart };
 }
 
@@ -243,8 +480,10 @@ export function addComboToCart(state: PosState, comboId: string): PosState {
   if (!combo || !combo.enabled || !comboAvailable(state, combo)) return state;
   let next = state;
   for (const item of combo.items) {
+    const product = next.products.find((p) => p.id === item.productId);
+    const portionId = isMomoProduct(product) ? PORTION_FULL : "";
     for (let i = 0; i < item.qty; i += 1) {
-      next = addProductToCart(next, item.productId);
+      next = addProductToCart(next, item.productId, portionId);
     }
   }
   return next;
@@ -254,24 +493,50 @@ export function setCartQty(
   state: PosState,
   productId: string,
   qty: number,
+  portionId?: string,
+  now = Date.now(),
 ): PosState {
+  const product = state.products.find((p) => p.id === productId);
+  const pid =
+    portionId != null
+      ? normalizePortionId(product, portionId)
+      : (state.cart.find((l) => l.productId === productId)?.portionId ??
+        normalizePortionId(product, undefined));
+  if (isMomoProduct(product) && portionId != null && pid === "") return state;
   const nextQty = Math.max(0, Math.floor(qty));
-  const remaining = remainingStock(state, productId);
+  const units = portionUnits(product, pid);
+  const remaining = remainingStock(state, productId, now);
+  const reservedOther = roundHalfUnits(
+    cartReservedUnits(state, productId) - cartQty(state, productId, pid) * units,
+  );
+  const available =
+    remaining == null ? null : roundHalfUnits(Math.max(0, remaining - reservedOther));
   const capped =
-    remaining == null ? nextQty : Math.min(nextQty, remaining);
+    available == null ? nextQty : Math.min(nextQty, Math.floor((available + 1e-9) / units));
   const cart =
     capped === 0
-      ? state.cart.filter((l) => l.productId !== productId)
-      : state.cart.some((l) => l.productId === productId)
+      ? state.cart.filter((l) => !(l.productId === productId && l.portionId === pid))
+      : state.cart.some((l) => l.productId === productId && l.portionId === pid)
         ? state.cart.map((l) =>
-            l.productId === productId ? { ...l, qty: capped } : l,
+            l.productId === productId && l.portionId === pid ? { ...l, qty: capped } : l,
           )
-        : [...state.cart, { productId, qty: capped }];
+        : [...state.cart, { productId, portionId: pid, qty: capped }];
   return { ...state, cart };
 }
 
-export function removeFromCart(state: PosState, productId: string): PosState {
-  return { ...state, cart: state.cart.filter((l) => l.productId !== productId) };
+export function removeFromCart(
+  state: PosState,
+  productId: string,
+  portionId?: string,
+): PosState {
+  return {
+    ...state,
+    cart: state.cart.filter((l) =>
+      portionId == null
+        ? l.productId !== productId
+        : !(l.productId === productId && l.portionId === portionId),
+    ),
+  };
 }
 
 export function clearCart(state: PosState): PosState {
@@ -290,7 +555,7 @@ function applySoldOutFromStock(state: PosState, now = Date.now()): PosState {
       return product;
     }
     const left = remainingStock(state, product.id, now) ?? 0;
-    if (left <= 0) return { ...product, soldOut: true };
+    if (left < minSellUnits(product)) return { ...product, soldOut: true };
     return product;
   });
   return { ...state, products };
@@ -307,6 +572,20 @@ export function completeOrder(
   const lines = cartLines(state);
   if (lines.length === 0) return { state, order: null };
 
+  const needed = new Map<string, number>();
+  for (const line of lines) {
+    needed.set(
+      line.productId,
+      roundHalfUnits((needed.get(line.productId) ?? 0) + line.qty * line.inventoryUnits),
+    );
+  }
+  for (const [productId, units] of needed) {
+    const remaining = remainingStock(state, productId, now);
+    if (remaining != null && remaining + 1e-9 < units) {
+      return { state, order: null };
+    }
+  }
+
   const date = todayKey(now);
   const items: OrderLine[] = lines.map((line) => ({
     productId: line.productId,
@@ -314,6 +593,9 @@ export function completeOrder(
     price: line.price,
     qty: line.qty,
     icon: line.icon,
+    portionId: line.portionId,
+    portionName: line.portionName,
+    inventoryUnits: line.inventoryUnits,
   }));
   const itemCount = items.reduce((sum, line) => sum + line.qty, 0);
   const total = items.reduce((sum, line) => sum + line.qty * line.price, 0);
@@ -367,18 +649,42 @@ export function buildEod(state: PosState, now = Date.now()): EodReport {
 
   const productMap = new Map<
     string,
-    { productId: string; name: string; qty: number; revenue: number }
+    {
+      productId: string;
+      name: string;
+      qty: number;
+      revenue: number;
+      inventoryConsumed: number;
+      fullQty: number;
+      halfQty: number;
+      singleQty: number;
+    }
   >();
   for (const order of orders) {
     for (const line of order.items) {
+      const product = state.products.find((p) => p.id === line.productId);
       const prev = productMap.get(line.productId) ?? {
         productId: line.productId,
         name: line.name,
         qty: 0,
         revenue: 0,
+        inventoryConsumed: 0,
+        fullQty: 0,
+        halfQty: 0,
+        singleQty: 0,
       };
       prev.qty += line.qty;
       prev.revenue += line.qty * line.price;
+      prev.inventoryConsumed = roundHalfUnits(
+        prev.inventoryConsumed + line.qty * lineInventoryUnits(state, line),
+      );
+      if (line.portionId === PORTION_HALF || line.portionName === "Half") {
+        prev.halfQty += line.qty;
+      } else if (isMomoProduct(product) || line.portionId === PORTION_FULL) {
+        prev.fullQty += line.qty;
+      } else {
+        prev.singleQty += line.qty;
+      }
       productMap.set(line.productId, prev);
     }
   }
@@ -411,13 +717,18 @@ export function buildEod(state: PosState, now = Date.now()): EodReport {
     .filter((p) => p.trackStock && p.active)
     .map((p) => {
       const prepared = preparedQty(state, p.id, now);
-      const sold = soldQtyToday(state, p.id, now);
+      const counts = soldPortionCounts(state, p.id, now);
+      const sold = soldUnitsToday(state, p.id, now);
       return {
         productId: p.id,
         name: p.name,
         prepared,
         sold,
-        remaining: Math.max(0, prepared - sold),
+        remaining: roundHalfUnits(Math.max(0, prepared - sold)),
+        soldFull: counts.full,
+        soldHalf: counts.half,
+        soldSingle: counts.single,
+        productType: p.productType,
       };
     });
 
@@ -604,7 +915,7 @@ function upsertStockLine(
   const book: DailyStockBook =
     index >= 0 ? books[index] : { dateKey, lines: [] };
   const lineIndex = book.lines.findIndex(
-    (l) => l.productId === patch.productId && l.variantId === patch.variantId,
+    (l) => l.productId === patch.productId,
   );
   const lines =
     lineIndex >= 0
@@ -619,23 +930,21 @@ function upsertStockLine(
 export function setOpeningStock(
   state: PosState,
   productId: string,
-  variantId: string,
   opening: number,
   now = Date.now(),
 ): PosState {
   const dateKey = todayKey(now);
   const book = stockBook(state, dateKey);
-  const existing = book?.lines.find(
-    (l) => l.productId === productId && l.variantId === variantId,
-  );
+  const existing = book?.lines.find((l) => l.productId === productId);
   const next = upsertStockLine(state, dateKey, {
     productId,
-    variantId,
+    variantId: "",
     opening: Math.max(0, Math.floor(opening)),
     added: existing?.added ?? 0,
   });
   const remaining = remainingStock(next, productId, now);
-  if (remaining != null && remaining > 0) {
+  const product = next.products.find((p) => p.id === productId);
+  if (remaining != null && remaining >= minSellUnits(product)) {
     return {
       ...next,
       products: next.products.map((p) =>
@@ -649,7 +958,6 @@ export function setOpeningStock(
 export function addPreparedStock(
   state: PosState,
   productId: string,
-  variantId: string,
   qty: number,
   now = Date.now(),
 ): PosState {
@@ -657,17 +965,16 @@ export function addPreparedStock(
   if (add === 0) return state;
   const dateKey = todayKey(now);
   const book = stockBook(state, dateKey);
-  const existing = book?.lines.find(
-    (l) => l.productId === productId && l.variantId === variantId,
-  );
+  const existing = book?.lines.find((l) => l.productId === productId);
   const next = upsertStockLine(state, dateKey, {
     productId,
-    variantId,
+    variantId: "",
     opening: existing?.opening ?? 0,
     added: (existing?.added ?? 0) + add,
   });
   const remaining = remainingStock(next, productId, now);
-  if (remaining != null && remaining > 0) {
+  const product = next.products.find((p) => p.id === productId);
+  if (remaining != null && remaining >= minSellUnits(product)) {
     return {
       ...next,
       products: next.products.map((p) =>
@@ -679,8 +986,12 @@ export function addPreparedStock(
 }
 
 export function variantLines(product: Product): Array<{ id: string; name: string }> {
-  if (product.stockVariants.length > 0) return product.stockVariants;
-  return [{ id: "", name: "Prepared" }];
+  return [
+    {
+      id: "",
+      name: isMomoProduct(product) ? "Full portions received today" : "Prepared today",
+    },
+  ];
 }
 
 export function moveSort<T extends { id: string; sortOrder: number }>(
@@ -714,7 +1025,8 @@ export function createProductDraft(
     soldOut: false,
     sortOrder: maxSort + 1,
     trackStock: false,
-    stockVariants: [],
+    productType: "single",
+    halfPrice: 0,
     ...patch,
   };
 }

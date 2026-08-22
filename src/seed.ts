@@ -36,11 +36,13 @@ function item(
   categoryId: string,
   icon: string,
   sortOrder: number,
+  extra: Partial<Product> = {},
 ): Product {
   return {
     id,
     name,
     price,
+    halfPrice: 0,
     categoryId,
     icon,
     imageUrl: "",
@@ -48,20 +50,34 @@ function item(
     soldOut: false,
     sortOrder,
     trackStock: false,
-    stockVariants: [],
+    productType: "single",
+    ...extra,
   };
 }
 
 export function seedProducts(): Product[] {
   return [
-    item("french-fries", "French Fries", 80, "fries", "🍟", 0),
-    item("chicken-momos", "Chicken Momos", 120, "momos", "🥟", 1),
-    item("paneer-momos", "Paneer Momos", 110, "momos", "🥟", 2),
-    item("oreo-shake", "Oreo Shake", 120, "shakes", "🥤", 3),
-    item("kitkat-shake", "KitKat Shake", 130, "shakes", "🍫", 4),
-    item("peri-peri-fries", "Peri Peri Fries", 100, "fries", "🌶️", 5),
-    item("cheese-balls", "Cheese Balls", 90, "snacks", "🧀", 6),
-    item("watermelon-juice", "Watermelon Juice", 70, "juices", "🍉", 7),
+    item("french-fries", "French Fries", 80, "fries", "🍟", 0, { trackStock: true }),
+    item("chicken-momos", "Chicken Momos", 120, "momos", "🥟", 1, {
+      productType: "momo",
+      halfPrice: 70,
+      trackStock: true,
+    }),
+    item("paneer-momos", "Paneer Momos", 110, "momos", "🥟", 2, {
+      productType: "momo",
+      halfPrice: 70,
+      trackStock: true,
+    }),
+    item("veg-momos", "Veg Momos", 100, "momos", "🥟", 3, {
+      productType: "momo",
+      halfPrice: 60,
+      trackStock: true,
+    }),
+    item("oreo-shake", "Oreo Shake", 120, "shakes", "🥤", 4, { trackStock: true }),
+    item("kitkat-shake", "KitKat Shake", 130, "shakes", "🍫", 5, { trackStock: true }),
+    item("peri-peri-fries", "Peri Peri Fries", 100, "fries", "🌶️", 6, { trackStock: true }),
+    item("cheese-balls", "Cheese Balls", 90, "snacks", "🧀", 7),
+    item("watermelon-juice", "Watermelon Juice", 70, "juices", "🍉", 8),
   ];
 }
 

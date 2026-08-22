@@ -485,7 +485,8 @@ img {
   font-variant-numeric: tabular-nums;
 }
 
-.order-backdrop {
+.order-backdrop,
+.portion-backdrop {
   position: fixed;
   inset: 0;
   z-index: 35;
@@ -518,6 +519,63 @@ img {
   border-radius: 12px;
   font-size: 24px;
   background: var(--paper);
+}
+
+.portion-backdrop {
+  z-index: 42;
+}
+
+.portion-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(60px + var(--safe-bottom));
+  z-index: 43;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #fffaf2;
+  max-height: min(70dvh, 420px);
+  border-radius: 20px 20px 0 0;
+  padding: 12px;
+  box-shadow: 0 -8px 24px rgba(25, 18, 12, 0.16);
+}
+
+.portion-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--paper);
+  border-radius: 14px;
+  padding: 6px;
+}
+
+.portion-choice.sold {
+  opacity: 0.72;
+}
+
+.portion-add {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  padding: 8px 10px;
+  min-height: 52px;
+}
+
+.portion-add strong,
+.portion-add span {
+  display: block;
+}
+
+.portion-add span {
+  color: var(--cash-dark);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.portion-choice.sold .portion-add span {
+  color: var(--sold);
 }
 
 .order-empty {
@@ -1377,6 +1435,19 @@ button:active {
   .order-backdrop,
   .sheet-close {
     display: none;
+  }
+
+  .portion-sheet {
+    bottom: 0;
+    max-width: 420px;
+    margin: 0 auto;
+    left: 0;
+    right: 0;
+  }
+
+  .portion-sheet .sheet-close {
+    display: grid;
+    place-items: center;
   }
 
   .today-chip {

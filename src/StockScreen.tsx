@@ -1,14 +1,21 @@
 import { useState } from "react";
 import {
   addPreparedStock,
+  isMomoProduct,
   preparedQty,
   remainingStock,
   setOpeningStock,
-  soldQtyToday,
+  soldPortionCounts,
+  soldUnitsToday,
   stockBook,
   variantLines,
 } from "./pos";
-import { rupees, todayKey } from "./format";
+import {
+  formatFullEquivalent,
+  formatPortionCounts,
+  rupees,
+  todayKey,
+} from "./format";
 import { setPosState, usePosState } from "./store";
 import { Empty } from "./widgets";
 
@@ -20,10 +27,10 @@ export function StockScreen({ onFlash }: { onFlash: (message: string) => void })
 
   return (
     <main className="screen panel">
-      <h1>Stock</h1>
+      <h1>Today&apos;s stock</h1>
       <p className="muted">
-        Daily prepared food is separate from expenses. Buying chicken is an expense; preparing
-        momos is stock.
+        Enter the full portions received today. Momos share one inventory: Full uses 1.0 and Half
+        uses 0.5. Stock only drops after a completed order.
       </p>
       {tracked.length === 0 ? (
         <Empty
@@ -33,9 +40,22 @@ export function StockScreen({ onFlash }: { onFlash: (message: string) => void })
         />
       ) : (
         tracked.map((product) => {
-          const sold = soldQtyToday(state, product.id);
+          const momo = isMomoProduct(product);
+          const soldUnits = soldUnitsToday(state, product.id);
+          const counts = soldPortionCounts(state, product.id);
           const prepared = preparedQty(state, product.id);
           const left = remainingStock(state, product.id);
+          const remaining = left ?? Math.max(0, prepared - soldUnits);
+          const line = book?.lines.find((l) => l.productId === product.id);
+          const opening = line?.opening ?? 0;
+          const added = line?.added ?? 0;
+          const soldLabel = momo
+            ? formatPortionCounts(counts.full, counts.half)
+            : String(counts.single || soldUnits);
+          const openingLabel = momo ? (opening ? `${opening} Full` : "0 Full") : String(opening);
+          const remainingLabel = momo
+            ? formatFullEquivalent(remaining)
+            : String(remaining);
           return (
             <article className="card" key={product.id}>
               <strong>
@@ -45,56 +65,33 @@ export function StockScreen({ onFlash }: { onFlash: (message: string) => void })
               <div className="stats stock-stats">
                 <div className="stat">
                   <span>Opening</span>
-                  <b>
-                    {variantLines(product).reduce((sum, variant) => {
-                      const line = book?.lines.find(
-                        (l) => l.productId === product.id && l.variantId === variant.id,
-                      );
-                      return sum + (line?.opening ?? 0);
-                    }, 0)}
-                  </b>
-                </div>
-                <div className="stat">
-                  <span>Added</span>
-                  <b>
-                    {variantLines(product).reduce((sum, variant) => {
-                      const line = book?.lines.find(
-                        (l) => l.productId === product.id && l.variantId === variant.id,
-                      );
-                      return sum + (line?.added ?? 0);
-                    }, 0)}
-                  </b>
+                  <b>{openingLabel}</b>
                 </div>
                 <div className="stat">
                   <span>Sold</span>
-                  <b>{sold}</b>
+                  <b>{soldLabel}</b>
                 </div>
                 <div className="stat">
                   <span>Remaining</span>
-                  <b>{left ?? Math.max(0, prepared - sold)}</b>
+                  <b>{remainingLabel}</b>
                 </div>
               </div>
-              {variantLines(product).map((variant) => {
-                const line = book?.lines.find(
-                  (l) => l.productId === product.id && l.variantId === variant.id,
-                );
-                return (
-                  <StockRow
-                    key={variant.id || "default"}
-                    label={variant.name}
-                    opening={line?.opening ?? 0}
-                    added={line?.added ?? 0}
-                    onOpening={(value) => {
-                      setPosState((prev) => setOpeningStock(prev, product.id, variant.id, value));
-                      onFlash("✓ Stock updated");
-                    }}
-                    onAdd={(qty) => {
-                      setPosState((prev) => addPreparedStock(prev, product.id, variant.id, qty));
-                      onFlash("✓ Stock updated");
-                    }}
-                  />
-                );
-              })}
+              {variantLines(product).map((variant) => (
+                <StockRow
+                  key={variant.id || "default"}
+                  label={variant.name}
+                  opening={opening}
+                  added={added}
+                  onOpening={(value) => {
+                    setPosState((prev) => setOpeningStock(prev, product.id, value));
+                    onFlash("✓ Stock updated");
+                  }}
+                  onAdd={(qty) => {
+                    setPosState((prev) => addPreparedStock(prev, product.id, qty));
+                    onFlash("✓ Stock updated");
+                  }}
+                />
+              ))}
             </article>
           );
         })

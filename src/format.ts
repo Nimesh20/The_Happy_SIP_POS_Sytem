@@ -14,6 +14,31 @@ export function rupees(amount: number): string {
   return `₹${rounded.toLocaleString("en-IN")}`;
 }
 
+export function roundHalfUnits(qty: number): number {
+  return Math.round(qty * 2) / 2;
+}
+
+export function formatFullEquivalent(qty: number): string {
+  const halves = Math.round(Math.max(0, qty) * 2);
+  if (halves <= 0) return "Sold Out";
+  const full = Math.floor(halves / 2);
+  const oddHalf = halves % 2;
+  if (full > 0 && oddHalf) return `${full} Full + 1 Half`;
+  if (full > 0) return `${full} Full`;
+  return "1 Half";
+}
+
+export function formatPortionCounts(fullQty: number, halfQty: number): string {
+  const parts: string[] = [];
+  if (fullQty > 0) parts.push(`${fullQty} Full`);
+  if (halfQty > 0) parts.push(`${halfQty} Half`);
+  return parts.join(" + ") || "0";
+}
+
+export function lineDisplayName(name: string, portionName: string): string {
+  return portionName ? `${name} — ${portionName}` : name;
+}
+
 export function orderLabel(orderNumber: number): string {
   return `#${String(orderNumber).padStart(3, "0")}`;
 }
